@@ -1,0 +1,20 @@
+{
+  "id": "chatcmpl-xyz",
+  "object": "chat.completion",
+  "created": 1700000000,
+  "model": "qwen3-32b",
+  "choices": [{
+    "index": 0,
+    "message": {
+      "role": "assistant",
+      "content": "Let me check.",
+      "reasoning_content": "User wants weather.",
+      "tool_calls": [
+        {"id": "call_9", "type": "function", "function": {"name": "get_weather", "arguments": "{\"city\":\"Paris\",\"days\":2}"}},
+        {"id": "call_10", "type": "function", "function": {"name": "get_time", "arguments": "not json"}}
+      ]
+    },
+    "finish_reason": "tool_calls"
+  }],
+  "usage": {"prompt_tokens": 150, "completion_tokens": 42, "total_tokens": 192}
+}

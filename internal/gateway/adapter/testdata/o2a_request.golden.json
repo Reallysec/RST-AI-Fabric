@@ -1,0 +1,133 @@
+{
+  "max_tokens": 4096,
+  "messages": [
+    {
+      "content": [
+        {
+          "text": "What is in these images? Then check the weather.",
+          "type": "text"
+        },
+        {
+          "source": {
+            "data": "iVBORw0KGgo=",
+            "media_type": "image/png",
+            "type": "base64"
+          },
+          "type": "image"
+        },
+        {
+          "source": {
+            "type": "url",
+            "url": "https://example.com/cat.webp"
+          },
+          "type": "image"
+        }
+      ],
+      "role": "user"
+    },
+    {
+      "content": [
+        {
+          "id": "call_1",
+          "input": {
+            "city": "Paris",
+            "days": 2
+          },
+          "name": "get_weather",
+          "type": "tool_use"
+        },
+        {
+          "id": "call_2",
+          "input": {
+            "tz": "Europe/Paris"
+          },
+          "name": "get_time",
+          "type": "tool_use"
+        }
+      ],
+      "role": "assistant"
+    },
+    {
+      "content": [
+        {
+          "content": "{\"temp_c\":21}",
+          "tool_use_id": "call_1",
+          "type": "tool_result"
+        },
+        {
+          "content": "14:05",
+          "tool_use_id": "call_2",
+          "type": "tool_result"
+        },
+        {
+          "text": "Thanks. Summarise.",
+          "type": "text"
+        }
+      ],
+      "role": "user"
+    },
+    {
+      "content": [
+        {
+          "text": "A cat and a dog. 21°C at 14:05.",
+          "type": "text"
+        }
+      ],
+      "role": "assistant"
+    },
+    {
+      "content": [
+        {
+          "text": "Shorter.",
+          "type": "text"
+        }
+      ],
+      "role": "user"
+    }
+  ],
+  "metadata": {
+    "user_id": "u-42"
+  },
+  "stop_sequences": [
+    "END"
+  ],
+  "stream": true,
+  "system": "You are terse.\n\nAnswer in English.",
+  "temperature": 1,
+  "tool_choice": {
+    "disable_parallel_tool_use": true,
+    "type": "any"
+  },
+  "tools": [
+    {
+      "description": "Weather forecast",
+      "input_schema": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "days": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "city"
+        ],
+        "type": "object"
+      },
+      "name": "get_weather"
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "tz": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "get_time"
+    }
+  ],
+  "top_p": 0.9
+}

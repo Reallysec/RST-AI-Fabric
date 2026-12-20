@@ -1,0 +1,170 @@
+{{- if and .Values.ha.enabled (lt (len .Values.licensedNodes) 2) }}
+{{- fail "ha.enabled needs two licensedNodes" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "fabric.name" . }}
+  labels:
+    {{- include "fabric.labels" . | nindent 4 }}
+spec:
+  # Limits and balances live in memory: never more than one pod without ha.enabled.
+  replicas: {{ if .Values.ha.enabled }}2{{ else }}1{{ end }}
+  strategy:
+    {{- if .Values.ha.enabled }}
+    # The standby is never Ready, so a rollout that waits for readiness would never finish:
+    # replace both pods at once. The new ones wait until the old active pod has handed over.
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: "100%"
+    {{- else }}
+    type: Recreate
+    {{- end }}
+  selector:
+    matchLabels:
+      {{- include "fabric.selector" . | nindent 6 }}
+      app.kubernetes.io/component: gateway
+  template:
+    metadata:
+      labels:
+        {{- include "fabric.labels" . | nindent 8 }}
+        app.kubernetes.io/component: gateway
+      {{- if not .Values.existingSecret }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60 # as stop_grace_period in docker-compose.yml
+      {{- if .Values.licensedNodes }}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      {{- toYaml .Values.licensedNodes | nindent 22 }}
+        {{- if .Values.ha.enabled }}
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  {{- include "fabric.selector" . | nindent 18 }}
+                  app.kubernetes.io/component: gateway
+        {{- end }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: "{{ include "fabric.registry" . }}{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            # Also with one replica: the database lock keeps a replaced, evicted or still terminating
+            # pod from serving next to its successor ("single" also starts in the community edition,
+            # which has no such lock and relies on Recreate).
+            - name: RST_FABRIC_HA
+              value: {{ if .Values.ha.enabled }}"1"{{ else }}single{{ end }}
+            {{- if .Values.database.bundled.enabled }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "fabric.secret" . }}
+                  key: postgres-password
+            - name: RST_FABRIC_DATABASE_URL
+              value: "postgres://fabric:$(POSTGRES_PASSWORD)@{{ include "fabric.name" . }}-postgres:5432/fabric?sslmode=disable"
+            {{- else }}
+            - name: RST_FABRIC_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "fabric.secret" . }}
+                  key: database-url
+            {{- end }}
+            - name: RST_FABRIC_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "fabric.secret" . }}
+                  key: secret-key
+            - name: RST_FABRIC_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "fabric.secret" . }}
+                  key: admin-password
+                  optional: true
+            - name: RST_FABRIC_METRICS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "fabric.secret" . }}
+                  key: metrics-token
+                  optional: true
+            # One-click upgrade needs a Docker host; here, upgrade with helm.
+            - name: RST_FABRIC_UPDATER_DIR
+              value: ""
+            - name: RST_FABRIC_TIMEZONE
+              value: {{ .Values.config.timezone | quote }}
+            - name: RST_FABRIC_LICENSE_SERVER
+              value: {{ .Values.config.licenseServer | quote }}
+            - name: RST_FABRIC_UPDATE_URL
+              value: {{ .Values.config.updateUrl | quote }}
+            - name: RST_FABRIC_QUEUE_TIMEOUT
+              value: {{ .Values.config.queueTimeout | quote }}
+            - name: RST_FABRIC_LOG_RETENTION_DAYS
+              value: {{ .Values.config.logRetentionDays | quote }}
+            - name: RST_FABRIC_TRUSTED_PROXIES
+              value: {{ .Values.config.trustedProxies | quote }}
+            - name: RST_FABRIC_COOKIE_SECURE
+              value: {{ .Values.config.cookieSecure | quote }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          # Answered from the start, also while waiting for the role and during schema upgrades.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          # Ready only on the active pod: the Service sends traffic there.
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 2
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            # License host binding: the identity of the node, not of the pod.
+            - name: machine-id
+              mountPath: /etc/machine-id
+              readOnly: true
+      volumes:
+        - name: machine-id
+          hostPath:
+            path: /etc/machine-id
+            type: File

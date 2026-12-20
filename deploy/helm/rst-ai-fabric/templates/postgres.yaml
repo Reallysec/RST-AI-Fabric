@@ -1,0 +1,93 @@
+{{- if .Values.database.bundled.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "fabric.name" . }}-postgres
+  labels:
+    {{- include "fabric.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "fabric.selector" . | nindent 4 }}
+    app.kubernetes.io/component: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "fabric.name" . }}-postgres
+  labels:
+    {{- include "fabric.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "fabric.name" . }}-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "fabric.selector" . | nindent 6 }}
+      app.kubernetes.io/component: postgres
+  template:
+    metadata:
+      labels:
+        # Not fabric.labels: its version label would restart the database on every release.
+        {{- include "fabric.selector" . | nindent 8 }}
+        app.kubernetes.io/component: postgres
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: false
+      securityContext: # uid 70 is "postgres" in the alpine image
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: "{{ include "fabric.registry" . }}{{ .Values.database.bundled.image.repository }}:{{ .Values.database.bundled.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: fabric
+            - name: POSTGRES_DB
+              value: fabric
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "fabric.secret" . }}
+                  key: postgres-password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "fabric", "-h", "127.0.0.1"]
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.database.bundled.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if .Values.database.bundled.storageClass }}
+        storageClassName: {{ .Values.database.bundled.storageClass }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.database.bundled.storage }}
+{{- end }}

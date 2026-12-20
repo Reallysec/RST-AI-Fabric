@@ -1,0 +1,16 @@
+{
+  "arch": {
+    "clients.apps": "icon:code",
+    "clients.admin": "icon:user",
+    "gw.api": "icon:arrow-right-left",
+    "gw.ctl.auth": "icon:key-round",
+    "gw.ctl.quota": "icon:gauge",
+    "gw.ctl.safe": "icon:eye-off",
+    "gw.route": "icon:route",
+    "gw.console": "icon:layout-dashboard",
+    "back.gpu.vllm": "icon:cpu",
+    "back.gpu.agent": "icon:activity",
+    "back.cloud": "icon:globe",
+    "back.vendor": "icon:shield-check"
+  }
+}

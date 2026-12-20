@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/Reallysec/RST-AI-Fabric/security/policy
+    about: Do not report vulnerabilities in public issues. Follow the security policy.
+  - name: Documentation
+    url: https://reallysec.com/en/docs/rst-ai-fabric
+    about: Installation, configuration, and usage guides.
+  - name: Enterprise Edition and support
+    url: https://reallysec.com
+    about: Enterprise Edition, licensing, trials, and commercial support.

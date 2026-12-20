@@ -1,0 +1,35 @@
+{
+  "model": "public-name",
+  "messages": [
+    {"role": "system", "content": "You are terse."},
+    {"role": "developer", "content": [{"type": "text", "text": "Answer in English."}]},
+    {"role": "user", "content": [
+      {"type": "text", "text": "What is in these images? Then check the weather."},
+      {"type": "image_url", "image_url": {"url": "data:image/png;base64,iVBORw0KGgo="}},
+      {"type": "image_url", "image_url": {"url": "https://example.com/cat.webp", "detail": "high"}}
+    ]},
+    {"role": "assistant", "content": null, "tool_calls": [
+      {"id": "call_1", "type": "function", "function": {"name": "get_weather", "arguments": "{\"city\":\"Paris\",\"days\":2}"}},
+      {"id": "call_2", "type": "function", "function": {"name": "get_time", "arguments": "{\"tz\":\"Europe/Paris\"}"}}
+    ]},
+    {"role": "tool", "tool_call_id": "call_1", "content": "{\"temp_c\":21}"},
+    {"role": "tool", "tool_call_id": "call_2", "content": "14:05"},
+    {"role": "user", "content": "Thanks. Summarise."},
+    {"role": "assistant", "content": "A cat and a dog. 21°C at 14:05."},
+    {"role": "user", "content": "Shorter."}
+  ],
+  "temperature": 1.5,
+  "top_p": 0.9,
+  "stop": "END",
+  "stream": true,
+  "stream_options": {"include_usage": true},
+  "user": "u-42",
+  "priority": 0,
+  "tools": [
+    {"type": "function", "function": {"name": "get_weather", "description": "Weather forecast", "parameters": {"type": "object", "properties": {"city": {"type": "string"}, "days": {"type": "integer"}}, "required": ["city"]}}},
+    {"type": "function", "function": {"name": "get_time", "parameters": {"type": "object", "properties": {"tz": {"type": "string"}}}}}
+  ],
+  "tool_choice": "required",
+  "parallel_tool_calls": false,
+  "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "schema": {"type": "object", "properties": {"text": {"type": "string"}}}}}
+}

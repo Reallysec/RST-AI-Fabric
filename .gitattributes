@@ -1,0 +1,7 @@
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+.env.example text eol=lf
+*.service text eol=lf
+ee/deploy/ha/** text eol=lf
+deploy/helm/** text eol=lf

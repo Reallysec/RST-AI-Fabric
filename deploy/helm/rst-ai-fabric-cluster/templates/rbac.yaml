@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "cluster.name" . }}
+  labels:
+    {{- include "cluster.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "cluster.name" . }}
+  labels:
+    {{- include "cluster.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "create", "patch", "delete"]
+  # Services and Secrets are deleted by Kubernetes, together with their deployment.
+  - apiGroups: [""]
+    resources: ["services", "secrets"]
+    verbs: ["create", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments/finalizers"] # OpenShift and others ask for it to let objects belong to a deployment
+    verbs: ["update"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "cluster.name" . }}
+  labels:
+    {{- include "cluster.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "cluster.name" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "cluster.name" . }}
+    namespace: {{ .Release.Namespace }}
+{{- if .Values.listNodes }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ .Release.Namespace }}-{{ include "cluster.name" . }}-nodes
+  labels:
+    {{- include "cluster.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ .Release.Namespace }}-{{ include "cluster.name" . }}-nodes
+  labels:
+    {{- include "cluster.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ .Release.Namespace }}-{{ include "cluster.name" . }}-nodes
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "cluster.name" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

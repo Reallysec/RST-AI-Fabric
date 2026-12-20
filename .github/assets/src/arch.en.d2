@@ -1,0 +1,63 @@
+# RST AI Fabric architecture (README, vertical): callers on top, gateway in the middle, backends below.
+# Straight edges: one container-to-container edge above and below; the gateway's main chain shares one
+# width, and the console and database stack under it with an invisible edge.
+direction: down
+classes: {
+  ext:   { style: { fill: "#f4f4f5"; stroke: "#a1a1aa"; stroke-dash: 3 } }
+  ours:  { height: 76; style: { fill: "#eef2ff"; stroke: "#4f46e5" } }
+  guard: { width: 260; height: 76; style: { fill: "#dcfce7"; stroke: "#16a34a" } }
+  store: { shape: cylinder; style: { fill: "#fef9c3"; stroke: "#ca8a04" } }
+  dev:   { style: { fill: "#f4f4f5"; stroke: "#71717a" } }
+  box:   { label.near: top-right; style: { fill: transparent; font-size: 16 } }
+}
+
+clients: Callers {
+  class: ext
+  label.near: top-right
+  style.font-size: 16
+  apps: Applications · AI agents\nOpenAI / Anthropic SDK { class: dev; width: 300; height: 76 }
+  admin: Admins · project owners\nweb console { class: dev; width: 300; height: 76 }
+}
+
+gw: RST AI Fabric gateway (Docker) {
+  label.near: top-right
+  style: { fill: "#f7f8ff"; stroke: "#4f46e5"; font-size: 16 }
+  api: One API /v1\nchat · responses · messages · embeddings · rerank { class: ours; width: 860 }
+  ctl: Governance {
+    class: box
+    auth: Key auth\nstatus · expiry · IP allowlist { class: guard }
+    quota: Quotas and limits\nbudgets · RPM · TPM · concurrency { class: guard }
+    safe: Content safety\nblocked words · PII masking { class: guard }
+  }
+  route: Model routing and load balancing\naliases · fallbacks · long context · health checks { class: ours; width: 860 }
+  console: Web console\nmodels · projects · keys · logs · reports · GPU nodes · upgrades { class: ours; width: 860 }
+  pg: PostgreSQL\nconfig · request logs · usage · audit { class: store; width: 360; height: 110 }
+
+  api -> ctl -> route
+  route -> console { style.opacity: 0 }
+  console -> pg
+}
+
+back: Backends {
+  class: ext
+  label.near: top-right
+  style.font-size: 16
+  gpu: GPU nodes {
+    label.near: top-right
+    style: { fill: "#fffbeb"; stroke: "#ca8a04"; font-size: 16 }
+    vllm: vLLM / SGLang\nlocal open models { class: dev; width: 280; height: 76 }
+    agent: RST AI Fabric agent\nGPU telemetry · start/stop models { class: dev; width: 280; height: 76 }
+    vllm -> agent { style.opacity: 0 }
+  }
+  cloud: Cloud models (optional)\nOpenAI-compatible · Anthropic · Gemini { class: ext; width: 300; height: 84 }
+  vendor: Vendor services\nlicensing · updates { class: ext; width: 260; height: 84 }
+}
+
+clients -> gw: Bearer key calls · console
+gw -> back: inference · node heartbeats · licensing and updates (offline capable)
+
+note: Callers talk only to the gateway. Keys, quotas and logs live there.\nThe gateway needs no GPU and can share a host with a GPU node {
+  near: bottom-center
+  shape: text
+  style: { font-size: 15; italic: true; font-color: "#16a34a" }
+}

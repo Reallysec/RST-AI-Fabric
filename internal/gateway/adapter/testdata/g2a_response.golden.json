@@ -1,0 +1,32 @@
+{
+  "content": [
+    {
+      "signature": "",
+      "thinking": "Thinking about weather.",
+      "type": "thinking"
+    },
+    {
+      "text": "Let me check.",
+      "type": "text"
+    },
+    {
+      "id": "call_gen2",
+      "input": {
+        "city": "Paris",
+        "days": 2
+      },
+      "name": "get_weather",
+      "type": "tool_use"
+    }
+  ],
+  "id": "msg_resp-1",
+  "model": "gemini-2.5-flash",
+  "role": "assistant",
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "type": "message",
+  "usage": {
+    "input_tokens": 150,
+    "output_tokens": 42
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "contents": [
+    {
+      "parts": [
+        {
+          "text": "What is in these images? Then check the weather."
+        },
+        {
+          "inlineData": {
+            "data": "iVBORw0KGgo=",
+            "mimeType": "image/png"
+          }
+        },
+        {
+          "fileData": {
+            "fileUri": "https://example.com/cat.webp",
+            "mimeType": "image/webp"
+          }
+        }
+      ],
+      "role": "user"
+    },
+    {
+      "parts": [
+        {
+          "text": "Checking."
+        },
+        {
+          "functionCall": {
+            "args": {
+              "city": "Paris",
+              "days": 2
+            },
+            "name": "get_weather"
+          },
+          "thoughtSignature": "skip_thought_signature_validator"
+        },
+        {
+          "functionCall": {
+            "args": {
+              "tz": "Europe/Paris"
+            },
+            "name": "get_time"
+          }
+        }
+      ],
+      "role": "model"
+    },
+    {
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "get_weather",
+            "response": {
+              "temp_c": 21
+            }
+          }
+        },
+        {
+          "functionResponse": {
+            "name": "get_time",
+            "response": {
+              "content": "Error: clock offline"
+            }
+          }
+        },
+        {
+          "text": "Thanks. Summarise."
+        }
+      ],
+      "role": "user"
+    },
+    {
+      "parts": [
+        {
+          "text": "A cat and a dog. 21°C."
+        }
+      ],
+      "role": "model"
+    },
+    {
+      "parts": [
+        {
+          "text": "Shorter."
+        }
+      ],
+      "role": "user"
+    }
+  ],
+  "generationConfig": {
+    "maxOutputTokens": 1024,
+    "stopSequences": [
+      "END"
+    ],
+    "temperature": 0.2,
+    "topP": 0.9
+  },
+  "systemInstruction": {
+    "parts": [
+      {
+        "text": "You are terse.\n\nAnswer in English."
+      }
+    ]
+  },
+  "toolConfig": {
+    "functionCallingConfig": {
+      "allowedFunctionNames": [
+        "get_weather"
+      ],
+      "mode": "ANY"
+    }
+  },
+  "tools": [
+    {
+      "functionDeclarations": [
+        {
+          "description": "Weather forecast",
+          "name": "get_weather",
+          "parametersJsonSchema": {
+            "properties": {
+              "city": {
+                "type": "string"
+              },
+              "days": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "city"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "name": "get_time",
+          "parametersJsonSchema": {
+            "properties": {
+              "tz": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        }
+      ]
+    }
+  ]
+}

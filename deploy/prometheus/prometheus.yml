@@ -1,0 +1,23 @@
+# Example Prometheus configuration for scraping RST AI Fabric.
+# Merge the scrape job and rule_files entry into your own prometheus.yml.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/rules/rst-ai-fabric-alerts.yml # copy alerts.yml here
+
+scrape_configs:
+  - job_name: rst-ai-fabric
+    metrics_path: /metrics
+    scheme: http # https if the gateway sits behind a TLS reverse proxy
+    static_configs:
+      - targets: ["10.0.0.10:8080"] # gateway address(es)
+        labels:
+          env: prod
+    # /metrics requires RST_FABRIC_METRICS_TOKEN (see .env); without a token
+    # it is served to direct localhost clients only. Keep the token in a file
+    # readable by Prometheus rather than inline:
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/secrets/rst-fabric-metrics-token

@@ -1,0 +1,14 @@
+{
+  "candidates": [{
+    "content": {"role": "model", "parts": [
+      {"text": "Thinking about weather.", "thought": true},
+      {"text": "Let me check."},
+      {"functionCall": {"name": "get_weather", "args": {"city": "Paris", "days": 2}}, "thoughtSignature": "c2ln"}
+    ]},
+    "finishReason": "STOP",
+    "index": 0
+  }],
+  "usageMetadata": {"promptTokenCount": 150, "candidatesTokenCount": 30, "thoughtsTokenCount": 12, "totalTokenCount": 192},
+  "modelVersion": "gemini-2.5-flash",
+  "responseId": "resp-1"
+}

@@ -1,0 +1,80 @@
+image:
+  # Private registry for air-gapped clusters, e.g. registry.example.com/rst; empty = no prefix.
+  registry: ""
+  repository: rst-ai-fabric
+  tag: "" # default: the chart's appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: [] # e.g. [{name: my-registry}]
+
+# Needed with a license (enterprise features) and with ha.enabled; empty = any node. Values of the kubernetes.io/hostname label of the nodes the gateway may run on. The license
+# is bound to the node's /etc/machine-id: on another node the pod is another gateway to the license. An
+# online license then activates one more node (counted against max_nodes); an offline license does not
+# work there at all. With ha.enabled list two nodes, each covered by the license.
+licensedNodes: []
+
+# Active/standby: two pods on two nodes, one of which serves. Without it exactly one pod runs; it still
+# takes the active role in the database first, so an old and a new pod never serve at the same time.
+# An enterprise feature: without a valid license the standby does not take over when the active pod fails.
+ha:
+  enabled: false
+
+# Secrets. Either name an existing Secret with the keys below, or let the chart create one.
+#   secret-key         encrypts API key copies, MCP and moderation tokens: openssl rand -base64 32. Keep a copy; do not change it.
+#   admin-password     initial admin password, used only while there are no users
+#   metrics-token      bearer token for /metrics
+#   database-url       external database only
+#   postgres-password  bundled database only; letters and digits, because it becomes part of a URL
+existingSecret: ""
+secrets:
+  secretKey: ""
+  adminPassword: ""
+  metricsToken: ""
+
+database:
+  # External PostgreSQL (recommended), reachable directly, not through a transaction-pooling proxy:
+  # postgres://fabric:<password>@db.example.com:5432/fabric?sslmode=require
+  url: ""
+  # Or one PostgreSQL pod with a volume. It is not highly available and nothing backs it up.
+  bundled:
+    enabled: false
+    password: ""
+    image:
+      repository: postgres # prefixed with image.registry as well
+      tag: 17-alpine
+    storage: 50Gi
+    storageClass: "" # empty = the cluster's default
+    resources:
+      requests: {cpu: 250m, memory: 512Mi}
+
+config:
+  timezone: Asia/Shanghai
+  licenseServer: https://license.reallysec.com
+  updateUrl: "" # new-version notice; empty = no outbound check
+  queueTimeout: 30
+  logRetentionDays: 90
+  trustedProxies: "" # pod network of the ingress controller, e.g. 10.244.0.0/16
+  cookieSecure: false # true when the console is served over HTTPS
+
+extraEnv: [] # e.g. [{name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://otel:4318"}]
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  tlsSecret: ""
+  # Streaming needs an ingress that does not buffer and allows long responses. For ingress-nginx:
+  annotations: {}
+  #  nginx.ingress.kubernetes.io/proxy-buffering: "off"
+  #  nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+  #  nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+  #  nginx.ingress.kubernetes.io/proxy-body-size: 32m
+
+resources:
+  requests: {cpu: 500m, memory: 512Mi}
+  limits: {memory: 2Gi}
+
+tolerations: []

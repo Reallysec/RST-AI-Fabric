@@ -1,0 +1,16 @@
+RST AI Fabric {{ .Values.image.tag | default .Chart.AppVersion }}, {{ if .Values.ha.enabled }}active/standby{{ else }}single gateway{{ end }}
+
+Console:  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "fabric.name" . }} 8080:{{ .Values.service.port }}
+          then open http://127.0.0.1:8080 and sign in as admin
+          (no admin password set: kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "fabric.name" . }} | grep password)
+{{- if .Values.ha.enabled }}
+
+One of the two gateway pods stays "0/1 Running". That is the standby, not a fault.
+The Deployment therefore never counts as complete: after 10 minutes it reports ProgressDeadlineExceeded,
+and "kubectl rollout status", Argo CD health and other waits for completion fail. Check for one ready pod:
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }},app.kubernetes.io/component=gateway
+{{- end }}
+{{- if .Values.database.bundled.enabled }}
+
+The bundled PostgreSQL is a single pod without backups. Use an external database in production.
+{{- end }}

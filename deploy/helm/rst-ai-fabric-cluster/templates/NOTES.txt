@@ -1,0 +1,9 @@
+The cluster shows up as online in the console (GPU 节点 / GPU nodes) within a few seconds. If it does not:
+
+  kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "cluster.name" . }}
+{{- if not (or .Values.storage.cacheClaim .Values.storage.cacheHostPath) }}
+
+WARNING: storage.cacheClaim and storage.cacheHostPath are empty. Models are downloaded again whenever a pod is replaced.
+{{- end }}
+
+Before you uninstall this chart, delete the cluster's deployments in the console: nothing else removes them.

@@ -1,0 +1,102 @@
+name: Bug report
+description: Report a problem with RST AI Fabric
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug.
+
+        **Before you submit:** search the [existing issues](https://github.com/Reallysec/RST-AI-Fabric/issues) — duplicates are common.
+
+        **Reporting a security vulnerability?** Do not open an issue. [Follow the security policy](https://github.com/Reallysec/RST-AI-Fabric/security/policy) instead.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the problem. Screenshots or a screen recording help.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How do we reproduce it?
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown in Settings → System, or the `RST_FABRIC_VERSION` value in `.env`.
+      placeholder: "1.3.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition
+      options:
+        - Community
+        - Enterprise
+    validations:
+      required: true
+
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment method
+      options:
+        - Offline package (install.sh)
+        - Docker Compose
+        - Kubernetes (Helm)
+        - Built from source
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: The components involved.
+      value: |
+        Inference engine and version, or cloud provider:
+        Model and the client or SDK calling the gateway:
+        GPU and driver (for GPU node problems):
+        Host OS and Docker version:
+        Browser:
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: |
+        App logs: `docker compose logs rst-ai-fabric`. This is rendered as code, so no backticks are needed.
+        **Remove credentials, license tokens, API keys, prompts, and personal data before pasting.**
+      render: shell
+
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Code of Conduct
+      options:
+        - label: I agree to follow this project's [Code of Conduct](https://github.com/Reallysec/RST-AI-Fabric/blob/main/CODE_OF_CONDUCT.md).
+          required: true

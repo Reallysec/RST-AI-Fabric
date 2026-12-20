@@ -1,0 +1,38 @@
+{
+  "model": "public-name",
+  "max_tokens": 1024,
+  "system": [{"type": "text", "text": "You are terse."}, {"type": "text", "text": "Answer in English.", "cache_control": {"type": "ephemeral"}}],
+  "messages": [
+    {"role": "user", "content": [
+      {"type": "text", "text": "What is in these images? Then check the weather."},
+      {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "iVBORw0KGgo="}},
+      {"type": "image", "source": {"type": "url", "url": "https://example.com/cat.webp"}}
+    ]},
+    {"role": "assistant", "content": [
+      {"type": "thinking", "thinking": "Need tools.", "signature": "sig"},
+      {"type": "text", "text": "Checking."},
+      {"type": "tool_use", "id": "toolu_1", "name": "get_weather", "input": {"city": "Paris", "days": 2}},
+      {"type": "tool_use", "id": "toolu_2", "name": "get_time", "input": {"tz": "Europe/Paris"}}
+    ]},
+    {"role": "user", "content": [
+      {"type": "tool_result", "tool_use_id": "toolu_1", "content": [{"type": "text", "text": "{\"temp_c\":21}"}]},
+      {"type": "tool_result", "tool_use_id": "toolu_2", "content": "clock offline", "is_error": true},
+      {"type": "text", "text": "Thanks. Summarise."}
+    ]},
+    {"role": "assistant", "content": "A cat and a dog. 21°C."},
+    {"role": "user", "content": "Shorter."}
+  ],
+  "temperature": 0.2,
+  "top_p": 0.9,
+  "top_k": 40,
+  "stop_sequences": ["END"],
+  "stream": true,
+  "metadata": {"user_id": "u-42"},
+  "thinking": {"type": "enabled", "budget_tokens": 512},
+  "tools": [
+    {"name": "get_weather", "description": "Weather forecast", "input_schema": {"type": "object", "properties": {"city": {"type": "string"}, "days": {"type": "integer"}}, "required": ["city"]}},
+    {"name": "get_time", "input_schema": {"type": "object", "properties": {"tz": {"type": "string"}}}},
+    {"type": "web_search_20250305", "name": "web_search", "max_uses": 3}
+  ],
+  "tool_choice": {"type": "tool", "name": "get_weather", "disable_parallel_tool_use": true}
+}

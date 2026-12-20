@@ -1,0 +1,9 @@
+# docker run --rm -v "<dir>:/scan" zricethezav/gitleaks:v8.30.1 dir /scan --config /scan/.gitleaks.toml
+title = "RST AI Fabric"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The flow chart in docs/how-it-works.en.md: 'key check -> budgets/balance/rate limits'"
+regexes = ['''^budgets/balance/rate$''']

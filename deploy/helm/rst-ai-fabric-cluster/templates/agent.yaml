@@ -1,0 +1,111 @@
+{{- if not .Values.server }}
+{{- fail "set server: the address of the gateway" }}
+{{- end }}
+{{- if not (or .Values.token .Values.existingSecret) }}
+{{- fail "set token: it is shown when the cluster is added in the console" }}
+{{- end }}
+{{- if not (has .Values.service.type (list "ClusterIP" "NodePort")) }}
+{{- fail "service.type must be ClusterIP or NodePort" }}
+{{- end }}
+{{- if and (eq .Values.service.type "NodePort") (not .Values.service.address) }}
+{{- fail "service.type NodePort needs service.address" }}
+{{- end }}
+{{- if and .Values.storage.cacheClaim .Values.storage.cacheHostPath }}
+{{- fail "set storage.cacheClaim or storage.cacheHostPath, not both" }}
+{{- end }}
+{{- if not .Values.existingSecret }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "cluster.name" . }}
+  labels:
+    {{- include "cluster.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  token: {{ .Values.token | quote }}
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cluster.name" . }}
+  labels:
+    {{- include "cluster.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "cluster.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cluster.labels" . | nindent 8 }}
+      annotations:
+        checksum/token: {{ .Values.token | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "cluster.name" . }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent
+          image: "{{ with .Values.image.registry }}{{ . | trimSuffix "/" }}/{{ end }}{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/usr/local/bin/rst-ai-fabric-agent"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: RST_FABRIC_SERVER
+              value: {{ .Values.server | quote }}
+            - name: RST_FABRIC_NODE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecret | default (include "cluster.name" .) }}
+                  key: token
+            {{- with .Values.models.allowedImages }}
+            - name: RST_FABRIC_ALLOWED_IMAGES
+              value: {{ join "," . | quote }}
+            {{- end }}
+            {{- if .Values.models.allowCustomEngine }}
+            - name: RST_FABRIC_ALLOW_CUSTOM_ENGINE
+              value: "1"
+            {{- end }}
+            {{- if eq .Values.service.type "NodePort" }}
+            - name: RST_FABRIC_ADVERTISE_HOST
+              value: {{ .Values.service.address | quote }}
+            {{- end }}
+            - name: RST_FABRIC_CLUSTER
+              value: {{ dict
+                "instance" .Release.Name
+                "nodePort" (eq .Values.service.type "NodePort")
+                "listNodes" .Values.listNodes
+                "cacheClaim" .Values.storage.cacheClaim
+                "cacheHostPath" .Values.storage.cacheHostPath
+                "modelsClaim" .Values.storage.modelsClaim
+                "nodeSelector" .Values.models.nodeSelector
+                "tolerations" .Values.models.tolerations
+                "runtimeClassName" .Values.models.runtimeClassName
+                "imagePullSecrets" .Values.models.imagePullSecrets
+                "startupTimeoutMinutes" .Values.models.startupTimeoutMinutes | toJson | quote }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

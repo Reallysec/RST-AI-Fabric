@@ -1,0 +1,103 @@
+# Example alerting rules for RST AI Fabric. Thresholds are starting points;
+# tune them to your models (long generations legitimately take minutes).
+groups:
+  - name: rst-ai-fabric
+    rules:
+      - alert: FabricScrapeDown
+        expr: up{job="rst-ai-fabric"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "RST AI Fabric /metrics unreachable on {{ $labels.instance }}"
+          description: "Prometheus cannot scrape the gateway (down, or RST_FABRIC_METRICS_TOKEN mismatch)."
+
+      - alert: FabricHighErrorRate
+        expr: |
+          sum by (job) (rate(fabric_requests_total{status="5xx"}[5m]))
+            / clamp_min(sum by (job) (rate(fabric_requests_total[5m])), 1e-9) > 0.05
+          and sum by (job) (rate(fabric_requests_total[5m])) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of gateway requests fail with 5xx"
+          description: "5xx ratio is {{ $value | humanizePercentage }}. Check fabric_errors_total by code and upstream health."
+
+      - alert: FabricModelBusy
+        expr: sum by (model) (rate(fabric_errors_total{code="model_busy"}[5m])) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Model {{ $labels.model }} is rejecting requests at capacity"
+          description: "Requests time out waiting for a slot (RST_FABRIC_QUEUE_TIMEOUT). Add upstreams or raise max concurrency."
+
+      - alert: FabricUpstreamDown
+        expr: fabric_upstream_up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Upstream {{ $labels.upstream }} of model {{ $labels.model }} is ejected"
+          description: "The inference server fails health probes or requests."
+
+      - alert: FabricModelUnavailable
+        expr: max by (model) (fabric_upstream_up) == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "All upstreams of model {{ $labels.model }} are down"
+
+      - alert: FabricHighP95Latency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le, model) (rate(fabric_request_duration_seconds_bucket{status="2xx"}[5m]))) > 60
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 latency of model {{ $labels.model }} is {{ $value | humanizeDuration }}"
+
+      - alert: FabricHighP95TTFT
+        expr: |
+          histogram_quantile(0.95, sum by (le, model) (rate(fabric_ttft_seconds_bucket[5m]))) > 5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 time to first token of model {{ $labels.model }} is {{ $value | humanizeDuration }}"
+
+      - alert: FabricQueueBacklog
+        expr: fabric_model_queue_depth > 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} requests queued for model {{ $labels.model }}"
+
+      - alert: FabricKVCacheSaturated
+        expr: fabric_engine_kv_cache_usage_ratio > 0.95
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "vLLM KV cache on {{ $labels.upstream }} is above 95%"
+
+      - alert: FabricLicenseInvalid
+        expr: fabric_license_valid == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RST AI Fabric license expired or is not valid: enterprise features are off, calls are still served"
+
+      - alert: FabricTraceSpansDropped
+        expr: rate(fabric_trace_spans_dropped_total[10m]) > 0 or rate(fabric_trace_spans_failed_total[10m]) > 0
+        for: 15m
+        labels:
+          severity: info
+        annotations:
+          summary: "Trace spans are being dropped or failing to export"
+          description: "Check the OTLP collector and OTEL_EXPORTER_OTLP_* settings, or raise OTEL_BSP_MAX_QUEUE_SIZE."

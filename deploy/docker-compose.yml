@@ -1,0 +1,65 @@
+# RST AI Fabric on-prem deployment. Copy .env.example to .env and edit before `docker compose up -d`.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fabric
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: fabric
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fabric"]
+      interval: 5s
+      retries: 20
+
+  rst-ai-fabric:
+    image: rst-ai-fabric:${RST_FABRIC_VERSION:-latest}
+    restart: unless-stopped
+    # On stop, requests in flight get up to 30 s (10 s with a standby), then results and usage are written.
+    stop_grace_period: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${RST_FABRIC_PORT:-8080}:8080"
+    environment:
+      RST_FABRIC_DATABASE_URL: postgres://fabric:${POSTGRES_PASSWORD}@postgres:5432/fabric?sslmode=disable
+      RST_FABRIC_ADMIN_PASSWORD: ${RST_FABRIC_ADMIN_PASSWORD:-}
+      RST_FABRIC_LICENSE_SERVER: ${RST_FABRIC_LICENSE_SERVER:-https://license.reallysec.com}
+      # Signed release manifest for the new-version notice. Set to empty in .env to disable all online
+      # update checks (air-gapped); "-" (not ":-") keeps an explicitly empty value empty.
+      RST_FABRIC_UPDATE_URL: ${RST_FABRIC_UPDATE_URL-https://updates.reallysec.com/releases/rst-ai-fabric/latest.json}
+      RST_FABRIC_COOKIE_SECURE: ${RST_FABRIC_COOKIE_SECURE:-false}
+      RST_FABRIC_TIMEZONE: ${RST_FABRIC_TIMEZONE:-Asia/Shanghai}
+      RST_FABRIC_QUEUE_TIMEOUT: ${RST_FABRIC_QUEUE_TIMEOUT:-30}
+      RST_FABRIC_LOG_RETENTION_DAYS: ${RST_FABRIC_LOG_RETENTION_DAYS:-90}
+      RST_FABRIC_TRUSTED_PROXIES: ${RST_FABRIC_TRUSTED_PROXIES:-}
+      RST_FABRIC_METRICS_TOKEN: ${RST_FABRIC_METRICS_TOKEN:-}
+      # OpenTelemetry tracing (OTLP/HTTP JSON); off while no endpoint is set.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-rst-ai-fabric}
+      OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-}
+      OTEL_TRACES_SAMPLER: ${OTEL_TRACES_SAMPLER:-parentbased_always_on}
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-}
+      # One-click upgrade: directory shared with the host upgrade helper (rst-ai-fabric-updater).
+      RST_FABRIC_UPDATER_DIR: /var/lib/rst-ai-fabric/updater
+      # Encryption key for viewing API keys again. Empty: generated on first start
+      # into the "secrets" volume. Set the same value on every gateway that shares
+      # one database (base64 of 32 bytes: openssl rand -base64 32).
+      RST_FABRIC_SECRET_KEY: ${RST_FABRIC_SECRET_KEY:-}
+    volumes:
+      # License host binding: the container must see the HOST's machine-id,
+      # otherwise the fingerprint changes when the container is recreated.
+      - /etc/machine-id:/etc/machine-id:ro
+      # Upgrade requests and progress (the helper owns it; the gateway writes only to spool/).
+      - ./updater:/var/lib/rst-ai-fabric/updater
+      # API key encryption key (kept out of the database and its backups).
+      - secrets:/var/lib/rst-ai-fabric/secrets
+
+volumes:
+  pgdata:
+  secrets:

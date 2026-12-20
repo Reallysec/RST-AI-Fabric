@@ -1,0 +1,7 @@
+.git
+dist
+web/node_modules
+web/dist
+deploy/.env
+**/.env.local
+**/*.exe

@@ -1,0 +1,368 @@
+{
+  "__requires": [
+    { "type": "grafana", "id": "grafana", "name": "Grafana", "version": "10.0.0" },
+    { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" },
+    { "type": "panel", "id": "stat", "name": "Stat", "version": "" },
+    { "type": "panel", "id": "timeseries", "name": "Time series", "version": "" }
+  ],
+  "annotations": { "list": [] },
+  "description": "RST AI Fabric gateway: traffic, errors, latency, TTFT, queueing, upstream health, tokens and cost, Go runtime.",
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["rst-ai-fabric", "llm"],
+  "time": { "from": "now-6h", "to": "now" },
+  "timepicker": {},
+  "timezone": "",
+  "title": "RST AI Fabric",
+  "uid": "rst-ai-fabric",
+  "version": 1,
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {},
+        "hide": 0
+      },
+      {
+        "name": "job",
+        "label": "Job",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "${datasource}" },
+        "query": { "query": "label_values(fabric_build_info, job)", "refId": "job" },
+        "definition": "label_values(fabric_build_info, job)",
+        "refresh": 2,
+        "includeAll": false,
+        "multi": false,
+        "current": {},
+        "hide": 0
+      },
+      {
+        "name": "model",
+        "label": "Model",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "${datasource}" },
+        "query": { "query": "label_values(fabric_requests_total{job=\"$job\"}, model)", "refId": "model" },
+        "definition": "label_values(fabric_requests_total{job=\"$job\"}, model)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {},
+        "hide": 0
+      },
+      {
+        "name": "node", "label": "Node", "type": "query",
+        "datasource": { "type": "prometheus", "uid": "${datasource}" },
+        "query": { "query": "label_values(fabric_node_up{job=\"$job\"}, node)", "refId": "node" },
+        "definition": "label_values(fabric_node_up{job=\"$job\"}, node)",
+        "refresh": 2, "includeAll": true, "allValue": ".*", "multi": true, "current": {}, "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Requests / s",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "reqps", "decimals": 2 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "none", "graphMode": "area" },
+      "targets": [{ "refId": "A", "expr": "sum(rate(fabric_requests_total{job=\"$job\",model=~\"$model\"}[$__rate_interval]))" }]
+    },
+    {
+      "id": 2, "type": "stat", "title": "5xx error ratio",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit", "decimals": 2,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 0.01 }, { "color": "red", "value": 0.05 }] }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area" },
+      "targets": [{ "refId": "A", "expr": "sum(rate(fabric_requests_total{job=\"$job\",model=~\"$model\",status=\"5xx\"}[$__rate_interval])) / clamp_min(sum(rate(fabric_requests_total{job=\"$job\",model=~\"$model\"}[$__rate_interval])), 1e-9)" }]
+    },
+    {
+      "id": 3, "type": "stat", "title": "p95 latency (2xx)",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "s", "decimals": 2 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "none", "graphMode": "area" },
+      "targets": [{ "refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(fabric_request_duration_seconds_bucket{job=\"$job\",model=~\"$model\",status=\"2xx\"}[$__rate_interval])))" }]
+    },
+    {
+      "id": 4, "type": "stat", "title": "p95 time to first token",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "s", "decimals": 2 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "none", "graphMode": "area" },
+      "targets": [{ "refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(fabric_ttft_seconds_bucket{job=\"$job\",model=~\"$model\"}[$__rate_interval])))" }]
+    },
+    {
+      "id": 5, "type": "stat", "title": "In flight / queued",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "none", "graphMode": "none", "textMode": "value_and_name" },
+      "targets": [
+        { "refId": "A", "legendFormat": "in flight", "expr": "sum(fabric_inflight_requests{job=\"$job\",model=~\"$model\"})" },
+        { "refId": "B", "legendFormat": "queued", "expr": "sum(fabric_model_queue_depth{job=\"$job\",model=~\"$model\"})" }
+      ]
+    },
+    {
+      "id": 6, "type": "stat", "title": "Upstreams healthy",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "orange", "value": 0.5 }, { "color": "green", "value": 0.999 }] }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none" },
+      "targets": [{ "refId": "A", "expr": "avg(fabric_upstream_up{job=\"$job\",model=~\"$model\"})" }]
+    },
+    {
+      "id": 100, "type": "row", "title": "Traffic and errors", "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 4 }, "panels": []
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Requests / s by model and status",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "fillOpacity": 10 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "table", "placement": "right", "calcs": ["mean", "max"] }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [{ "refId": "A", "legendFormat": "{{model}} {{status}}", "expr": "sum by (model, status) (rate(fabric_requests_total{job=\"$job\",model=~\"$model\"}[$__rate_interval]))" }]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Errors / s by code",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "fillOpacity": 10, "stacking": { "mode": "normal" } } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "table", "placement": "right", "calcs": ["mean", "max"] }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [{ "refId": "A", "legendFormat": "{{code}}", "expr": "sum by (code) (rate(fabric_errors_total{job=\"$job\",model=~\"$model\"}[$__rate_interval]))" }]
+    },
+    {
+      "id": 101, "type": "row", "title": "Latency", "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 13 }, "panels": []
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "Request duration p50 / p95 / p99 (2xx)",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [
+        { "refId": "A", "legendFormat": "p50 {{model}}", "expr": "histogram_quantile(0.5, sum by (le, model) (rate(fabric_request_duration_seconds_bucket{job=\"$job\",model=~\"$model\",status=\"2xx\"}[$__rate_interval])))" },
+        { "refId": "B", "legendFormat": "p95 {{model}}", "expr": "histogram_quantile(0.95, sum by (le, model) (rate(fabric_request_duration_seconds_bucket{job=\"$job\",model=~\"$model\",status=\"2xx\"}[$__rate_interval])))" },
+        { "refId": "C", "legendFormat": "p99 {{model}}", "expr": "histogram_quantile(0.99, sum by (le, model) (rate(fabric_request_duration_seconds_bucket{job=\"$job\",model=~\"$model\",status=\"2xx\"}[$__rate_interval])))" }
+      ]
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "Time to first token p50 / p95",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [
+        { "refId": "A", "legendFormat": "p50 {{model}}", "expr": "histogram_quantile(0.5, sum by (le, model) (rate(fabric_ttft_seconds_bucket{job=\"$job\",model=~\"$model\"}[$__rate_interval])))" },
+        { "refId": "B", "legendFormat": "p95 {{model}}", "expr": "histogram_quantile(0.95, sum by (le, model) (rate(fabric_ttft_seconds_bucket{job=\"$job\",model=~\"$model\"}[$__rate_interval])))" }
+      ]
+    },
+    {
+      "id": 11, "type": "timeseries", "title": "Queue wait p95 and queue depth",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": {
+        "defaults": { "unit": "s" },
+        "overrides": [{ "matcher": { "id": "byFrameRefID", "options": "B" }, "properties": [{ "id": "unit", "value": "short" }, { "id": "custom.axisPlacement", "value": "right" }] }]
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [
+        { "refId": "A", "legendFormat": "wait p95 {{model}}", "expr": "histogram_quantile(0.95, sum by (le, model) (rate(fabric_queue_seconds_bucket{job=\"$job\",model=~\"$model\"}[$__rate_interval])))" },
+        { "refId": "B", "legendFormat": "queued {{model}}", "expr": "fabric_model_queue_depth{job=\"$job\",model=~\"$model\"}" }
+      ]
+    },
+    {
+      "id": 102, "type": "row", "title": "Upstreams", "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 22 }, "panels": []
+    },
+    {
+      "id": 12, "type": "timeseries", "title": "Upstream healthy (1) / ejected (0)",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 23 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "max": 1, "custom": { "lineInterpolation": "stepAfter" } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [{ "refId": "A", "legendFormat": "{{model}} @ {{upstream}}", "expr": "fabric_upstream_up{job=\"$job\",model=~\"$model\"}" }]
+    },
+    {
+      "id": 13, "type": "timeseries", "title": "Upstream attempts and failures / s",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 23 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [
+        { "refId": "A", "legendFormat": "attempts {{upstream}}", "expr": "sum by (upstream) (rate(fabric_upstream_attempts_total{job=\"$job\"}[$__rate_interval]))" },
+        { "refId": "B", "legendFormat": "failed {{upstream}} {{reason}}", "expr": "sum by (upstream, reason) (rate(fabric_upstream_failures_total{job=\"$job\"}[$__rate_interval]))" }
+      ]
+    },
+    {
+      "id": 14, "type": "timeseries", "title": "Upstream call duration p95 and in flight",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 23 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": {
+        "defaults": { "unit": "s" },
+        "overrides": [{ "matcher": { "id": "byFrameRefID", "options": "B" }, "properties": [{ "id": "unit", "value": "short" }, { "id": "custom.axisPlacement", "value": "right" }] }]
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [
+        { "refId": "A", "legendFormat": "p95 {{upstream}}", "expr": "histogram_quantile(0.95, sum by (le, upstream) (rate(fabric_upstream_request_duration_seconds_bucket{job=\"$job\",status=\"2xx\"}[$__rate_interval])))" },
+        { "refId": "B", "legendFormat": "in flight {{upstream}}", "expr": "sum by (upstream) (fabric_upstream_inflight{job=\"$job\",model=~\"$model\"})" }
+      ]
+    },
+    {
+      "id": 15, "type": "timeseries", "title": "vLLM running / waiting",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 31 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [
+        { "refId": "A", "legendFormat": "running {{upstream}}", "expr": "fabric_engine_running{job=\"$job\",model=~\"$model\"}" },
+        { "refId": "B", "legendFormat": "waiting {{upstream}}", "expr": "fabric_engine_waiting{job=\"$job\",model=~\"$model\"}" }
+      ]
+    },
+    {
+      "id": 16, "type": "timeseries", "title": "vLLM KV cache usage",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 31 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [{ "refId": "A", "legendFormat": "{{model}} @ {{upstream}}", "expr": "fabric_engine_kv_cache_usage_ratio{job=\"$job\",model=~\"$model\"}" }]
+    },
+    {
+      "id": 103, "type": "row", "title": "Tokens and cost", "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 39 }, "panels": []
+    },
+    {
+      "id": 17, "type": "timeseries", "title": "Tokens / s",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 40 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "fillOpacity": 10 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [{ "refId": "A", "legendFormat": "{{model}} {{type}}", "expr": "sum by (model, type) (rate(fabric_tokens_total{job=\"$job\",model=~\"$model\"}[$__rate_interval]))" }]
+    },
+    {
+      "id": 18, "type": "timeseries", "title": "Cost per hour (CNY)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 40 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "currencyCNY", "custom": { "fillOpacity": 10, "stacking": { "mode": "normal" } } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [{ "refId": "A", "legendFormat": "{{model}}", "expr": "sum by (model) (rate(fabric_cost_total{job=\"$job\",model=~\"$model\"}[$__rate_interval])) * 3600" }]
+    },
+    {
+      "id": 105, "type": "row", "title": "GPU nodes", "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 48 }, "panels": []
+    },
+    {
+      "id": 22, "type": "timeseries", "title": "GPU utilization",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 49 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1, "custom": { "fillOpacity": 10 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [{ "refId": "A", "legendFormat": "{{node}} GPU {{gpu}}", "expr": "fabric_gpu_utilization_ratio{job=\"$job\",node=~\"$node\"}" }]
+    },
+    {
+      "id": 23, "type": "timeseries", "title": "GPU memory used",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 49 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1, "custom": { "fillOpacity": 10 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [{ "refId": "A", "legendFormat": "{{node}} GPU {{gpu}}", "expr": "fabric_gpu_memory_used_bytes{job=\"$job\",node=~\"$node\"} / fabric_gpu_memory_total_bytes{job=\"$job\",node=~\"$node\"}" }]
+    },
+    {
+      "id": 24, "type": "stat", "title": "Nodes online",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 49 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "area" },
+      "targets": [{ "refId": "A", "legendFormat": "online", "expr": "sum(fabric_node_up{job=\"$job\",node=~\"$node\"})" }, { "refId": "B", "legendFormat": "total", "expr": "count(fabric_node_up{job=\"$job\",node=~\"$node\"})" }]
+    },
+    {
+      "id": 25, "type": "timeseries", "title": "GPU temperature",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 57 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "celsius", "custom": { "fillOpacity": 10 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [{ "refId": "A", "legendFormat": "{{node}} GPU {{gpu}}", "expr": "fabric_gpu_temperature_celsius{job=\"$job\",node=~\"$node\"}" }]
+    },
+    {
+      "id": 26, "type": "timeseries", "title": "GPU power",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 57 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "watt", "custom": { "fillOpacity": 10 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [{ "refId": "A", "legendFormat": "{{node}} GPU {{gpu}}", "expr": "fabric_gpu_power_watts{job=\"$job\",node=~\"$node\"}" }]
+    },
+    {
+      "id": 27, "type": "timeseries", "title": "Host memory available and load",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 57 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "custom": { "fillOpacity": 10 } }, "overrides": [{ "matcher": { "id": "byFrameRefID", "options": "B" }, "properties": [{ "id": "unit", "value": "short" }, { "id": "custom.axisPlacement", "value": "right" }] }] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [{ "refId": "A", "legendFormat": "memory {{node}}", "expr": "fabric_node_memory_available_bytes{job=\"$job\",node=~\"$node\"} / fabric_node_memory_total_bytes{job=\"$job\",node=~\"$node\"}" }, { "refId": "B", "legendFormat": "load1 {{node}}", "expr": "fabric_node_load1{job=\"$job\",node=~\"$node\"}" }]
+    },
+    {
+      "id": 104, "type": "row", "title": "Process and tracing", "collapsed": true,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 65 },
+      "panels": [
+        {
+          "id": 19, "type": "timeseries", "title": "Goroutines and heap",
+          "gridPos": { "h": 8, "w": 8, "x": 0, "y": 66 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "fieldConfig": {
+            "defaults": { "unit": "short" },
+            "overrides": [{ "matcher": { "id": "byFrameRefID", "options": "B" }, "properties": [{ "id": "unit", "value": "bytes" }, { "id": "custom.axisPlacement", "value": "right" }] }]
+          },
+          "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+          "targets": [
+            { "refId": "A", "legendFormat": "goroutines {{instance}}", "expr": "go_goroutines{job=\"$job\"}" },
+            { "refId": "B", "legendFormat": "heap {{instance}}", "expr": "go_memstats_heap_alloc_bytes{job=\"$job\"}" }
+          ]
+        },
+        {
+          "id": 20, "type": "timeseries", "title": "CPU and resident memory",
+          "gridPos": { "h": 8, "w": 8, "x": 8, "y": 66 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "fieldConfig": {
+            "defaults": { "unit": "percentunit" },
+            "overrides": [{ "matcher": { "id": "byFrameRefID", "options": "B" }, "properties": [{ "id": "unit", "value": "bytes" }, { "id": "custom.axisPlacement", "value": "right" }] }]
+          },
+          "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+          "targets": [
+            { "refId": "A", "legendFormat": "cpu {{instance}}", "expr": "rate(process_cpu_seconds_total{job=\"$job\"}[$__rate_interval])" },
+            { "refId": "B", "legendFormat": "rss {{instance}}", "expr": "process_resident_memory_bytes{job=\"$job\"}" }
+          ]
+        },
+        {
+          "id": 21, "type": "timeseries", "title": "Trace spans exported / dropped / failed",
+          "gridPos": { "h": 8, "w": 8, "x": 16, "y": 66 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+          "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+          "targets": [
+            { "refId": "A", "legendFormat": "exported", "expr": "sum(rate(fabric_trace_spans_exported_total{job=\"$job\"}[$__rate_interval]))" },
+            { "refId": "B", "legendFormat": "dropped", "expr": "sum(rate(fabric_trace_spans_dropped_total{job=\"$job\"}[$__rate_interval]))" },
+            { "refId": "C", "legendFormat": "failed", "expr": "sum(rate(fabric_trace_spans_failed_total{job=\"$job\"}[$__rate_interval]))" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+/dist/
+/rst-ai-fabric
+*.exe
+deploy/.env
+web/node_modules/
+web/dist/
+# never commit private keys; public license keys in ee/license/keys/*.pem are fine
+*-priv.pem
+*private*.pem
+# release signing private keys (relsign keygen); public keys live in internal/release/keys/*.pem
+*.key
+# agent binaries bundled by deploy/package.sh
+/deploy/agent-bundle/*
+!/deploy/agent-bundle/README.md
+
+# Agent worktrees
+/.claude/worktrees/

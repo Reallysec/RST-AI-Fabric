@@ -1,0 +1,38 @@
+# Install on each GPU server:
+#   install -m 755 rst-ai-fabric-agent /usr/local/bin/
+#   install -m 600 /dev/null /etc/rst-ai-fabric-agent.env, then put two lines in it:
+#     RST_FABRIC_SERVER=https://ai.example.com
+#     RST_FABRIC_NODE_TOKEN=fnd_...
+#   cp rst-ai-fabric-agent.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now rst-ai-fabric-agent
+[Unit]
+Description=RST AI Fabric GPU node agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# RST_FABRIC_SERVER and RST_FABRIC_NODE_TOKEN (mode 0600: unit files can be read by everyone)
+EnvironmentFile=/etc/rst-ai-fabric-agent.env
+# Remote vLLM management (requires Docker + NVIDIA Container Toolkit; the agent user must be in the docker group):
+#Environment=RST_FABRIC_AGENT_MANAGE=1
+#Environment=RST_FABRIC_ALLOWED_IMAGES=vllm/vllm-openai,vllm/vllm-openai-rocm,lmsysorg/sglang,nvcr.io/nvidia/tensorrt-llm/release
+#Environment=RST_FABRIC_HF_CACHE=/data/hf-cache
+#Environment=RST_FABRIC_ADVERTISE_HOST=10.0.0.5
+# Auto-update from the gateway is on by default (signed binaries only); set to 0 to turn it off.
+#Environment=RST_FABRIC_AGENT_AUTO_UPDATE=0
+ExecStart=/usr/local/bin/rst-ai-fabric-agent
+Restart=always
+RestartSec=10
+# With remote management, replace DynamicUser with a user in the docker group, e.g. User=fabric-agent
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+# Writable state directory (/var/lib/rst-ai-fabric-agent, passed as $STATE_DIRECTORY):
+# auto-updated agent binaries are staged here; the binary in /usr/local/bin stays read-only
+# and execs a newer, signature-verified staged binary on start.
+StateDirectory=rst-ai-fabric-agent
+StateDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,32 @@
+{
+  "choices": [
+    {
+      "finish_reason": "tool_calls",
+      "index": 0,
+      "message": {
+        "content": "Let me check.",
+        "reasoning_content": "User wants weather.",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"city\":\"Paris\",\"days\":2}",
+              "name": "get_weather"
+            },
+            "id": "toolu_9",
+            "type": "function"
+          }
+        ]
+      }
+    }
+  ],
+  "created": 1700000000,
+  "id": "chatcmpl-01ABC",
+  "model": "claude-sonnet-4-5",
+  "object": "chat.completion",
+  "usage": {
+    "completion_tokens": 42,
+    "prompt_tokens": 150,
+    "total_tokens": 192
+  }
+}

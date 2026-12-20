@@ -1,0 +1,62 @@
+# RST AI Fabric 架构（README，竖版）：调用方在上，网关居中，后端在下。
+# 直线：上下都只用容器到容器的一条边；网关内主链同宽居中，控制台与数据库用不可见边叠在主链下方。
+direction: down
+classes: {
+  ext:   { style: { fill: "#f4f4f5"; stroke: "#a1a1aa"; stroke-dash: 3 } }
+  ours:  { height: 76; style: { fill: "#eef2ff"; stroke: "#4f46e5" } }
+  guard: { width: 260; height: 76; style: { fill: "#dcfce7"; stroke: "#16a34a" } }
+  store: { shape: cylinder; style: { fill: "#fef9c3"; stroke: "#ca8a04" } }
+  dev:   { style: { fill: "#f4f4f5"; stroke: "#71717a" } }
+  box:   { label.near: top-right; style: { fill: transparent; font-size: 16 } }
+}
+
+clients: 调用方 {
+  class: ext
+  label.near: top-right
+  style.font-size: 16
+  apps: 业务系统 · AI 应用\nOpenAI / Anthropic SDK { class: dev; width: 300; height: 76 }
+  admin: 管理员 · 项目负责人\n浏览器访问控制台 { class: dev; width: 300; height: 76 }
+}
+
+gw: RST AI Fabric 网关 (Docker) {
+  label.near: top-right
+  style: { fill: "#f7f8ff"; stroke: "#4f46e5"; font-size: 16 }
+  api: 统一接口 /v1\nchat · responses · messages · embeddings · rerank { class: ours; width: 860 }
+  ctl: 治理 {
+    class: box
+    auth: Key 鉴权\n状态 · 有效期 · IP 白名单 { class: guard }
+    quota: 额度与限流\n预算 · RPM · TPM · 并发 { class: guard }
+    safe: 内容安全\n敏感词 · 敏感信息脱敏 { class: guard }
+  }
+  route: 模型路由与负载均衡\n别名 · 备用模型 · 长上下文 · 健康检查 { class: ours; width: 860 }
+  console: 管理控制台\n模型 · 项目 · Key · 日志 · 报表 · GPU 节点 · 升级 { class: ours; width: 860 }
+  pg: PostgreSQL\n配置 · 调用日志 · 用量 · 审计 { class: store; width: 360; height: 110 }
+
+  api -> ctl -> route
+  route -> console { style.opacity: 0 }
+  console -> pg
+}
+
+back: 后端 {
+  class: ext
+  label.near: top-right
+  style.font-size: 16
+  gpu: GPU 节点 {
+    label.near: top-right
+    style: { fill: "#fffbeb"; stroke: "#ca8a04"; font-size: 16 }
+    vllm: vLLM / SGLang\n本地开源模型 { class: dev; width: 280; height: 76 }
+    agent: RST AI Fabric agent\nGPU 监控 · 启停模型 { class: dev; width: 280; height: 76 }
+    vllm -> agent { style.opacity: 0 }
+  }
+  cloud: 云端模型（可选）\nOpenAI 兼容 · Anthropic · Gemini { class: ext; width: 300; height: 84 }
+  vendor: 厂商服务\n授权激活 · 版本更新 { class: ext; width: 260; height: 84 }
+}
+
+clients -> gw: Bearer Key 调用 · 控制台管理
+gw -> back: 推理请求 · 节点心跳 · 授权与更新（可离线）
+
+note: 调用方只连网关，Key、额度和日志都在网关统一管理。\n网关不需要 GPU，可以和 GPU 节点装在同一台机器 {
+  near: bottom-center
+  shape: text
+  style: { font-size: 15; italic: true; font-color: "#16a34a" }
+}

@@ -1,0 +1,53 @@
+# REQUIRED. Address of the gateway as seen from this cluster, e.g. https://ai.example.com, or
+# http://fabric.ai.svc:8080 when it runs here too.
+server: ""
+# REQUIRED. Shown once when the cluster is added in the console. Or name a Secret of your own that has it
+# under the key "token".
+token: ""
+existingSecret: ""
+
+# The gateway's image: it contains the agent.
+image:
+  registry: "" # private registry for air-gapped clusters, e.g. registry.example.com/rst; empty = no prefix
+  repository: rst-ai-fabric
+  tag: "" # default: the chart's appVersion
+  pullPolicy: IfNotPresent
+
+# How the gateway reaches the models.
+#   ClusterIP  by service name: the gateway runs in this cluster
+#   NodePort   on address and the deployment's port, which must be in the cluster's NodePort range
+#              (30000-32767 by default): the gateway runs elsewhere
+service:
+  type: ClusterIP
+  address: "" # required for NodePort: IP or name of a cluster node or of a load balancer in front of them
+
+# Where models are kept.
+storage:
+  # Downloaded models: an existing claim (with GPUs in several machines it must be ReadWriteMany), or a
+  # directory on each machine. With neither they are downloaded again whenever a pod is replaced.
+  cacheClaim: ""
+  cacheHostPath: "" # e.g. /data/hf-cache
+  # Claim with models and LoRA adapters of your own, mounted read-only at /models.
+  modelsClaim: ""
+
+# Pods that run models. A model that is already serving gets changes here with its next change or restart.
+models:
+  allowedImages: [] # default: the official vLLM, SGLang and TensorRT-LLM images. Add those of your registry.
+  allowCustomEngine: false # let administrators of the console run any command in the allowed images
+  imagePullSecrets: [] # e.g. [{name: my-registry}]
+  nodeSelector: {} # only machines with these labels
+  tolerations: [] # nvidia.com/gpu is always tolerated
+  runtimeClassName: "" # e.g. nvidia
+  startupTimeoutMinutes: 60 # download and load; after that the container is started again
+
+# Lets the agent list the cluster's nodes, its only permission outside this namespace, to show their GPUs
+# in the console. Without it, enter the number of GPUs by hand.
+listNodes: true
+
+# The agent itself
+imagePullSecrets: []
+nodeSelector: {}
+tolerations: []
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {memory: 256Mi}

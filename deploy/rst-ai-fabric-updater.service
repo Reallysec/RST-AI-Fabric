@@ -1,0 +1,23 @@
+# One-click upgrade helper for the gateway host. Installed by `sudo ./install.sh updater [install-dir]`,
+# which replaces @INSTALL_DIR@ with the gateway install directory (the one holding .env).
+# It runs as root because it drives docker compose; it listens on no port and only acts on
+# requests the console writes into @INSTALL_DIR@/updater/spool, re-verifying every release
+# file against the release key built into it.
+[Unit]
+Description=RST AI Fabric upgrade helper
+After=docker.service network-online.target
+Wants=docker.service network-online.target
+
+[Service]
+ExecStart=/usr/local/libexec/rst-ai-fabric/rst-ai-fabric-updater -dir "@INSTALL_DIR@"
+# Online upgrades through a proxy (the same proxy the gateway uses for update checks):
+#Environment=HTTPS_PROXY=http://proxy.example.com:3128
+# Restart=always also starts the new binary after the helper updated itself.
+Restart=always
+RestartSec=5
+# A running upgrade is finished (or rolled back) before the helper stops.
+TimeoutStopSec=20min
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

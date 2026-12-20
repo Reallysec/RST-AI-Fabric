@@ -1,0 +1,44 @@
+RST AI Fabric
+Copyright (c) 2026-present Anhui Reallysec Information Technology Ltd.
+(安徽斯普朗克信息技术有限公司)
+
+The RST AI Fabric open-source core is licensed under the GNU Affero General
+Public License, version 3 only (SPDX: AGPL-3.0-only). See LICENSE.
+
+Reallysec also licenses RST AI Fabric under a commercial license, which covers
+the RST AI Fabric Enterprise Edition and lets licensees use the core without the
+AGPL's obligations. See LICENSE-COMMERCIAL.md, or contact info@reallysec.com.
+The Enterprise Edition's modules are not part of the open-source core and are
+licensed only under the commercial license.
+
+Contributions are accepted under the RST AI Fabric Contributor License Agreement
+(CLA.md), which allows Reallysec to offer them under both licenses.
+
+"RST AI Fabric", "RST", "Reallysec" and "斯普朗克" are trademarks of Reallysec. Neither
+license grants rights to use them; see TRADEMARKS.md.
+
+This product includes third-party software, including web components from
+shadcn/ui and ReUI (https://reui.io). Their notices and licenses are in
+THIRD-PARTY-NOTICES.md.
+
+--------------------------------------------------------------------------------
+
+RST AI Fabric
+版权所有 (c) 2026 至今 安徽斯普朗克信息技术有限公司
+（Anhui Reallysec Information Technology Ltd.）
+
+RST AI Fabric 开源核心依据 GNU Affero 通用公共许可证第 3 版（仅限该版本，
+SPDX：AGPL-3.0-only）授权，见 LICENSE。
+
+版权人同时以商业许可提供 RST AI Fabric：商业许可覆盖 RST AI Fabric 企业版，并允许
+被许可人在不承担 AGPL 义务的前提下使用核心，见 LICENSE-COMMERCIAL.md，或联系
+info@reallysec.com。企业版的模块不属于开源核心，仅依据商业许可授权。
+
+外部贡献依据《RST AI Fabric 贡献者许可协议》（CLA.md）接收，该协议允许版权人在
+上述两种许可下提供贡献内容。
+
+「RST AI Fabric」「RST」「Reallysec」「斯普朗克」是版权人的商标，上述许可均不授予商标使用权，
+见 TRADEMARKS.md。
+
+本产品包含第三方软件，包括来自 shadcn/ui 和 ReUI（https://reui.io）的网页组件。
+其声明与许可见 THIRD-PARTY-NOTICES.md。

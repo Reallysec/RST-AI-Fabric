@@ -1,0 +1,7 @@
+apiVersion: v2
+name: rst-ai-fabric
+description: Self-hosted LLM gateway (RST AI Fabric)
+type: application
+version: 0.1.0
+# Set to the release version by deploy/package.sh; also the default image tag.
+appVersion: "1.3.0"
