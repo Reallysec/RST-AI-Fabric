@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/assets/overview.zh.png" alt="控制台总览：请求数、Token、费用、GPU 资源" width="92%">
+  <img src=".github/assets/console-tour.zh.gif" alt="控制台演示：总览、模型、API Keys、调用日志、用量报表和在线体验" width="92%">
 </p>
 
 ## 为什么用 RST AI Fabric
@@ -35,6 +35,14 @@
 ## 快速开始
 
 需要一台 Linux 服务器（x86_64 或 ARM64），装好 Docker 20.10+ 和 Compose 插件，并能访问推理服务（例如 vLLM）。网关本身不需要 GPU，可以和 GPU 服务器装在同一台机器。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Reallysec/RST-AI-Fabric/main/deploy/get.sh | sudo bash
+```
+
+脚本会按 CPU 架构下载最新的离线安装包，校验发布签名，解压到 `/opt/rst-ai-fabric/`，再运行包里的 `install.sh`。要装指定版本，设置 `RST_FABRIC_VERSION=1.3.0`。初始管理员密码在日志里：`cd /opt/rst-ai-fabric/rst-ai-fabric-*/ && docker compose logs rst-ai-fabric | grep password`。
+
+服务器不能上网，或访问不了 GitHub 时，手动下载安装包后安装：
 
 ```bash
 curl -fLO https://updates.reallysec.com/releases/rst-ai-fabric/<版本>/rst-ai-fabric-<版本>-linux-amd64.tar.gz

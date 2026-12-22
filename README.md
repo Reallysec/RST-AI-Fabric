@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/assets/overview.en.png" alt="Console overview: requests, tokens, cost, GPU resources" width="92%">
+  <img src=".github/assets/console-tour.en.gif" alt="Console tour: overview, models, API keys, request logs, usage reports and the playground" width="92%">
 </p>
 
 ## Why RST AI Fabric
@@ -35,6 +35,14 @@
 ## Quick start
 
 You need a Linux host (x86_64 or ARM64) with Docker 20.10+ and the Compose plugin, and an inference server the gateway can reach, for example vLLM. The gateway itself needs no GPU and can share a host with one.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Reallysec/RST-AI-Fabric/main/deploy/get.sh | sudo bash
+```
+
+The script downloads the latest offline package for your CPU, checks its release signature, extracts it to `/opt/rst-ai-fabric/` and runs its `install.sh`. Set `RST_FABRIC_VERSION=1.3.0` to pick a version. The initial admin password is in the log: `cd /opt/rst-ai-fabric/rst-ai-fabric-*/ && docker compose logs rst-ai-fabric | grep password`.
+
+For an offline host, copy the package over and install it by hand:
 
 ```bash
 curl -fLO https://updates.reallysec.com/releases/rst-ai-fabric/<version>/rst-ai-fabric-<version>-linux-amd64.tar.gz
