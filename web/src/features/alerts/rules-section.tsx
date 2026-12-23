@@ -7,13 +7,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState, type FormEvent, type ReactNode } from "react"
 import { toast } from "sonner"
 
+import { SaveBar } from "@/components/save-bar"
 import { LimitField } from "@/components/limit-field"
 import { RegionError } from "@/components/region-error"
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame"
-import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { ee } from "@/ee-registry"
 import { api, queryKeys, type AlertRules } from "@/lib/api"
@@ -128,33 +127,15 @@ export function RulesSection({
         </Group>
       ) : null}
       {dirty ? (
-        <div
-          data-testid="rules-save-bar"
-          className="bg-background sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-lg border px-4 py-3 shadow-lg"
-        >
-          <span role="status" className="text-sm">
-            {r.unsaved}
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={save.isPending}
-              onClick={() => {
-                onDraftChange({})
-                // Number fields hold half-typed text of their own.
-                setRevision((n) => n + 1)
-              }}
-            >
-              {r.discard}
-            </Button>
-            <Button type="submit" size="sm" disabled={save.isPending}>
-              {save.isPending ? <Spinner data-icon="inline-start" /> : null}
-              {t.common.save}
-            </Button>
-          </div>
-        </div>
+        <SaveBar
+          testId="rules-save-bar"
+          pending={save.isPending}
+          onDiscard={() => {
+            onDraftChange({})
+            // Number fields hold half-typed text of their own.
+            setRevision((n) => n + 1)
+          }}
+        />
       ) : null}
     </form>
   )

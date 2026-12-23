@@ -7,10 +7,10 @@ import { toast } from "sonner"
 
 import { Alert, AlertDescription } from "@/components/reui/alert"
 import { Badge, type BadgeProps } from "@/components/reui/badge"
+import { FileDrop } from "@/components/file-drop"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { api, queryKeys, type DeploymentImport, type DeploymentImportItem } from "@/lib/api"
@@ -59,11 +59,13 @@ function PlanItem({ item }: { item: DeploymentImportItem }) {
 export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const queryClient = useQueryClient()
   const [yaml, setYaml] = useState("")
+  const [file, setFile] = useState<File | null>(null)
   const [plan, setPlan] = useState<DeploymentImport | null>(null)
 
   useEffect(() => {
     if (open) {
       setYaml("")
+      setFile(null)
       setPlan(null)
     }
   }, [open])
@@ -102,14 +104,14 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <FieldGroup className="gap-4">
             <Field className="gap-2">
               <FieldLabel htmlFor="import-file">{t.deployments.import.file}</FieldLabel>
-              <Input
+              <FileDrop
                 id="import-file"
-                type="file"
                 accept=".yaml,.yml"
-                data-testid="import-file"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0]
-                  if (file) setYaml(await file.text())
+                file={file}
+                testId="import-file"
+                onFile={async (next) => {
+                  setFile(next)
+                  setYaml(await next.text())
                 }}
               />
             </Field>

@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { api, queryKeys, type Batch, type BatchDetail, type BatchFile } from "@/lib/api"
 import { formatCost, formatDateTime, formatNumber } from "@/lib/format"
-import { t } from "@/lib/strings"
+import { projectName, t } from "@/lib/strings"
 
 import { Fact, KeyLink } from "../detail/detail-parts"
 import { batchErrorText, batchProgressText, keyOptions, SelectField, useBatchKeys } from "./batch-fields"
@@ -195,7 +195,7 @@ function Content({ batch, windowStart, onOpen }: { batch: BatchDetail; windowSta
 
       <Separator />
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Fact label={t.batches.columns.project}>{batch.project_name || "-"}</Fact>
+        <Fact label={t.batches.columns.project}>{projectName(batch.project_id, batch.project_name) || "-"}</Fact>
         <Fact label={t.batches.columns.key}>
           <KeyLink keyId={batch.key_id} name={batch.key_name} />
         </Fact>

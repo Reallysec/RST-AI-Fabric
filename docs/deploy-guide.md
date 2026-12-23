@@ -163,12 +163,16 @@ A100、H100 等支持 MIG 的 GPU 开启 MIG 并创建切片后（在节点上�
 - 同一台服务器上同时有 NVIDIA 和 AMD GPU 时只管理 NVIDIA GPU
 - 尚未在 AMD 真机上验证
 
+**工具调用（vLLM、SGLang）**
+
+引擎要知道模型用哪种格式输出工具调用，否则带 `tools` 的请求会失败（vLLM 返回 400）。从“常用模型”里选的模型会自动填好；手动填写模型时，在高级选项的“工具调用格式”中选择，例如 Qwen2.5、Qwen3 选 `hermes`，Qwen3.5 及以后和 Qwen3-Coder 选 `qwen3_xml`（SGLang 分别是 `qwen` 和 `qwen3_coder`）。升级前创建的部署不会自动改，需要编辑后重新启动。
+
 **KV 缓存扩展到内存（vLLM、SGLang）**
 
 长上下文或并发高时，显存放不下的 KV 缓存可以放到主机内存，命中时不用重新计算。在高级选项的“KV 缓存扩展到内存”中填写大小（GiB），会自动写入启动参数：vLLM 为 `--kv-offloading-size`，SGLang 为 `--enable-hierarchical-cache --hicache-size`。
 
 - 需要较新版本的引擎镜像；镜像不认识这些参数时容器会启动失败，日志里能看到原因
-- 占用的是主机内存，填写时给系统和其他进程留出余量
+- 占用的是主机内存，vLLM 最多填主机内存的一半：它放在 `/dev/shm`，默认只有内存的一半，超出时引擎可能启动失败
 - 修改会重建容器
 
 **投机解码（vLLM、SGLang）**
@@ -177,7 +181,7 @@ A100、H100 等支持 MIG 的 GPU 开启 MIG 并创建切片后（在节点上�
 
 | 选项 | vLLM | SGLang | 适用 |
 |---|---|---|---|
-| N-gram | `--speculative-config '{"method":"ngram",...}'` | `--speculative-algorithm NGRAM` | 不需要额外模型；输出大量复述输入时（摘要、改写、代码修改）效果好 |
+| N-gram | `--speculative-config '{"method":"ngram",...}'` | `--speculative-algorithm NGRAM` | 不需要额外模型；输出大量复述输入时（摘要、改写、代码修改）效果好。只适合低并发：A100 40GB 上用 Qwen2.5-3B 实测，单路快约 11%，64 路并发时总吞吐从 4377 降到 2455 tok/s |
 | EAGLE3 | `{"method":"eagle3","model":"<草稿模型>",...}` | `--speculative-algorithm EAGLE3 --speculative-draft-model-path <草稿模型>` | 需要为该模型训练的 EAGLE3 草稿模型 |
 | MTP | `{"method":"mtp","num_speculative_tokens":1}` | `--speculative-algorithm EAGLE` | 模型自带 MTP 层时（如 DeepSeek-V3、Qwen3-Next、MiMo） |
 

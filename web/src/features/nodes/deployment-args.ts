@@ -129,6 +129,58 @@ function dropFlags(args: string[], flags: string[]) {
   return kept
 }
 
+/**
+ * Tool calling. Without a parser for the model's format vLLM answers a request
+ * that has tools with 400, so catalog models bring theirs in the args.
+ */
+const TOOL_PARSER = "--tool-call-parser"
+const VLLM_AUTO_TOOLS = "--enable-auto-tool-choice"
+
+/** The same formats under each engine's own names: vLLM 0.32–0.35, SGLang 0.5.20–1.0. */
+const SGLANG_TOOL_PARSER: Record<string, string> = {
+  hermes: "qwen",
+  qwen3_xml: "qwen3_coder",
+  openai: "gpt-oss",
+  glm45: "glm",
+  minimax_m2: "minimax-m2",
+  glm47: "glm47",
+  deepseek_v31: "deepseekv31",
+  deepseek_v32: "deepseekv32",
+  kimi_k2: "kimi_k2",
+  llama3_json: "llama3",
+  mistral: "mistral",
+}
+
+export const TOOL_PARSERS: Partial<Record<string, string[]>> = {
+  vllm: ["hermes", "qwen3_xml", "openai", "glm45", "glm47", "deepseek_v31", "deepseek_v32", "kimi_k2", "minimax_m2", "llama3_json", "mistral"],
+  sglang: ["qwen", "qwen3_coder", "gpt-oss", "glm", "glm47", "deepseekv31", "deepseekv32", "kimi_k2", "minimax-m2", "llama3", "mistral"],
+}
+
+/** The parser the args turn on, "" when requests with tools will not work. */
+export function toolParser(engine: string, text: string) {
+  if (!(engine in TOOL_PARSERS)) return ""
+  const args = parseArgs(text)
+  if (engine === "vllm" && !args.includes(VLLM_AUTO_TOOLS)) return ""
+  return flagValue(args, TOOL_PARSER) ?? ""
+}
+
+/** Set the tool-call parser in the args ("" turns tool calling off), keeping every other arg. */
+export function withToolParser(engine: string, text: string, parser: string) {
+  if (!(engine in TOOL_PARSERS)) return text
+  const kept = dropFlags(parseArgs(text), [TOOL_PARSER, VLLM_AUTO_TOOLS])
+  if (parser) kept.push(...(engine === "vllm" ? [VLLM_AUTO_TOOLS] : []), TOOL_PARSER, parser)
+  return argsToText(kept)
+}
+
+/** SGLang's args for a catalog model's vLLM tool-call parser. */
+export function sglangToolArgs(vllmArgs: string[] = []) {
+  const parser = SGLANG_TOOL_PARSER[flagValue(vllmArgs, TOOL_PARSER) ?? ""]
+  return parser ? [TOOL_PARSER, parser] : []
+}
+
+/** An embedding or rerank model: it has no tools to call. */
+export const isPooling = (text: string) => flagValue(parseArgs(text), "--runner") === "pooling"
+
 /** Speculative decoding: off, n-gram lookup, an EAGLE3 draft model, the model's own MTP layers, or flags set by hand. */
 export type SpecMode = "off" | "ngram" | "eagle3" | "mtp" | "other"
 

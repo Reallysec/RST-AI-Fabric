@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Anhui Reallysec Information Technology Ltd.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
-import { toast } from "sonner"
+import { useMemo } from "react"
 
 import { RegionError } from "@/components/region-error"
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -13,16 +11,14 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import {
   CONTENT_SAFETY_MAX_WORDS,
-  api,
-  queryKeys,
   type ContentSafety,
   type OutputScreening,
 } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
 import { t } from "@/lib/strings"
 
+import { useSafetySection } from "./safety-section"
 import { SettingRow, SettingsCard } from "./settings-parts"
-import { SaveButton } from "./system-forms"
 
 const DEFAULT_OUTPUT: OutputScreening = { enabled: false, action: "mask" }
 
@@ -40,83 +36,44 @@ function parseWords(text: string) {
   return out
 }
 
+const toDraft = (data: ContentSafety) => ({
+  enabled: data.enabled,
+  action: data.action,
+  text: data.words.join("\n"),
+  output: data.output ?? DEFAULT_OUTPUT,
+})
+
 export function ContentSafetyForm() {
-  const queryClient = useQueryClient()
-  const current = useQuery({ queryKey: queryKeys.contentSafety, queryFn: api.contentSafety.get })
-  const [enabled, setEnabled] = useState(false)
-  const [action, setAction] = useState<ContentSafety["action"]>("block")
-  const [text, setText] = useState("")
-  const [output, setOutput] = useState<OutputScreening>(DEFAULT_OUTPUT)
-
-  // The PII form shares this query; saving it must not wipe unsaved edits
-  // here. Reset from the server only on first load or while not dirty.
-  const loaded = useRef<ContentSafety | null>(null)
-  useEffect(() => {
-    const data = current.data
-    if (!data) return
-    const base = loaded.current
-    const dirty =
-      base !== null &&
-      (enabled !== base.enabled ||
-        action !== base.action ||
-        text !== base.words.join("\n") ||
-        JSON.stringify(output) !== JSON.stringify(base.output ?? DEFAULT_OUTPUT))
-    if (dirty) return
-    loaded.current = data
-    setEnabled(data.enabled)
-    setAction(data.action)
-    setText(data.words.join("\n"))
-    setOutput(data.output ?? DEFAULT_OUTPUT)
-    // Only server data changes should trigger a reset, not typing.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current.data])
-
+  const { current, draft, set } = useSafetySection(
+    "content",
+    toDraft,
+    ({ text, ...rest }) => ({ ...rest, words: parseWords(text) }),
+    { invalid: (d) => parseWords(d.text).length > CONTENT_SAFETY_MAX_WORDS },
+  )
+  const text = draft?.text ?? ""
   const words = useMemo(() => parseWords(text), [text])
   const tooMany = words.length > CONTENT_SAFETY_MAX_WORDS
 
-  const save = useMutation({
-    mutationFn: (input: ContentSafety) => api.contentSafety.update(input),
-    onSuccess: (data) => {
-      // Adopt the saved (normalised) values as the new clean baseline.
-      loaded.current = data
-      setEnabled(data.enabled)
-      setAction(data.action)
-      setText(data.words.join("\n"))
-      setOutput(data.output ?? DEFAULT_OUTPUT)
-      queryClient.setQueryData(queryKeys.contentSafety, data)
-      toast.success(t.settings.contentSaved)
-    },
-    onError: (error) => toast.error(t.common.requestFailed, { description: error.message }),
-  })
-
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    if (tooMany) return
-    save.mutate({ enabled, action, words, output })
-  }
-
   if (current.isError)
     return <RegionError error={current.error} onRetry={() => current.refetch()} />
-  if (!current.data) return <Skeleton className="h-72 w-full" />
+  if (!draft) return <Skeleton className="h-72 w-full" />
+  const { enabled, action, output } = draft
 
   const max = formatNumber(CONTENT_SAFETY_MAX_WORDS)
 
   return (
-    <form onSubmit={handleSubmit} data-testid="content-safety-form">
-      <SettingsCard
-        title={t.settings.contentTitle}
-        footer={<SaveButton pending={save.isPending} disabled={tooMany} testId="content-save" />}
-      >
+    <div data-testid="content-safety-form">
+      <SettingsCard title={t.settings.contentTitle}>
         <SettingRow title={t.settings.contentEnabled} labelFor="cs-enabled">
           <div className="flex @md/field-group:justify-end">
-            <Switch id="cs-enabled" checked={enabled} onCheckedChange={setEnabled} data-testid="content-enabled-switch" />
+            <Switch id="cs-enabled" checked={enabled} onCheckedChange={(v) => set({ enabled: v })} data-testid="content-enabled-switch" />
           </div>
         </SettingRow>
 
         <SettingRow title={t.settings.contentAction} wide>
           <RadioGroup
             value={action}
-            onValueChange={(v) => setAction(v as ContentSafety["action"])}
+            onValueChange={(v) => set({ action: v as ContentSafety["action"] })}
             aria-label={t.settings.contentAction}
             className="gap-3"
           >
@@ -142,7 +99,7 @@ export function ContentSafetyForm() {
             <Switch
               id="cs-output"
               checked={output.enabled}
-              onCheckedChange={(v) => setOutput((o) => ({ ...o, enabled: v }))}
+              onCheckedChange={(v) => set({ output: { ...output, enabled: v } })}
               data-testid="content-output-switch"
             />
           </div>
@@ -152,7 +109,7 @@ export function ContentSafetyForm() {
           <SettingRow title={t.settings.outputAction} wide>
             <RadioGroup
               value={output.action}
-              onValueChange={(v) => setOutput((o) => ({ ...o, action: v as OutputScreening["action"] }))}
+              onValueChange={(v) => set({ output: { ...output, action: v as OutputScreening["action"] } })}
               aria-label={t.settings.outputAction}
               className="gap-3"
             >
@@ -184,7 +141,7 @@ export function ContentSafetyForm() {
             rows={12}
             value={text}
             placeholder={t.settings.contentWordsPlaceholder}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => set({ text: e.target.value })}
             aria-invalid={tooMany ? true : undefined}
             aria-describedby="cs-words-count"
             className="font-mono"
@@ -201,6 +158,6 @@ export function ContentSafetyForm() {
           </div>
         </SettingRow>
       </SettingsCard>
-    </form>
+    </div>
   )
 }

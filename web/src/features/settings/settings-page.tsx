@@ -11,7 +11,6 @@ import {
   ServerIcon,
   ShieldIcon,
   UserIcon,
-  WalletIcon,
   type LucideIcon,
 } from "lucide-react"
 import { useState, type FormEvent, type ReactNode } from "react"
@@ -37,6 +36,7 @@ import { ContentSafetyForm } from "./content-safety-form"
 import { IntegrationsPanel } from "./integrations-panel"
 import { MfaCard } from "./mfa-card"
 import { PiiForm } from "./pii-form"
+import { SafetySections } from "./safety-section"
 import { SettingRow, SettingsCard } from "./settings-parts"
 import { CostForm, MailForm, SecurityForm } from "./system-forms"
 import { UpgradeCard } from "./upgrade-card"
@@ -55,14 +55,13 @@ const TABS = ([
     key: "content",
     icon: MessageSquareWarningIcon,
     content: () => (
-      <div className="flex flex-col gap-6">
+      <SafetySections>
         <ContentSafetyForm />
         <PiiForm />
         {ee.AdvancedSafety ? <ee.AdvancedSafety /> : null}
-      </div>
+      </SafetySections>
     ),
   },
-  { key: "cost", icon: WalletIcon, content: () => <CostForm /> },
   { key: "mail", icon: MailIcon, content: () => <MailForm /> },
   { key: "siem", icon: ScrollTextIcon, content: ee.settingsTabs?.siem },
   { key: "system", icon: ServerIcon, content: () => <SystemTab /> },
@@ -165,7 +164,7 @@ function PasswordForm() {
   )
 }
 
-function SystemInfo() {
+function SystemInfo({ admin }: { admin?: boolean }) {
   const system = useQuery({ queryKey: queryKeys.system, queryFn: api.system.get })
   const s = system.data
   const value = (v: ReactNode) => <Value>{s ? v : <Skeleton className="ms-auto h-4 w-20" />}</Value>
@@ -182,9 +181,12 @@ function SystemInfo() {
             </div>
           </SettingRow>
           <SettingRow title={t.settings.timezone}>{value(s?.timezone)}</SettingRow>
-          <SettingRow title={t.settings.retention}>
-            {value(s ? (s.log_retention_days > 0 ? t.settings.retentionValue(s.log_retention_days) : t.common.unlimited) : null)}
-          </SettingRow>
+          {/* Admins see and change it on the Security tab. */}
+          {admin ? null : (
+            <SettingRow title={t.settings.retention}>
+              {value(s ? (s.log_retention_days > 0 ? t.settings.retentionValue(s.log_retention_days) : t.common.unlimited) : null)}
+            </SettingRow>
+          )}
           <SettingRow title={t.settings.queueTimeout} last>
             {value(s ? t.settings.queueTimeoutValue(s.queue_timeout_seconds) : null)}
           </SettingRow>
@@ -236,7 +238,8 @@ function PersonalTab() {
 function SystemTab() {
   return (
     <div className="flex flex-col gap-6">
-      <SystemInfo />
+      <SystemInfo admin />
+      <CostForm />
       {ee.ha ? <ee.ha.HaCard /> : null}
       <UpgradeCard />
     </div>

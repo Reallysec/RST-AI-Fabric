@@ -13,7 +13,7 @@ import { useCanWrite } from "@/hooks/use-can-write"
 import { api, queryKeys } from "@/lib/api"
 import { useBranding } from "@/lib/branding"
 import { formatCompact, formatDateTime, formatNumber, toDateParam } from "@/lib/format"
-import { t } from "@/lib/strings"
+import { projectName, t } from "@/lib/strings"
 
 import { Section } from "../detail/detail-parts"
 import { ValueChart, ValueNotes, ValueStats, ValueTable } from "./usage-value"
@@ -46,8 +46,8 @@ export function ValueReportPage() {
     queryFn: api.projects.list,
     enabled: projectId !== undefined,
   })
-  const projectName = projectId
-    ? (projects.data?.items.find((p) => p.id === projectId)?.name ?? projectId)
+  const projectLabel = projectId
+    ? (projectName(projectId, projects.data?.items.find((p) => p.id === projectId)?.name ?? "") || projectId)
     : null
   const d = q.data
   const requests = d?.items.reduce((s, i) => s + i.requests, 0) ?? 0
@@ -66,8 +66,8 @@ export function ValueReportPage() {
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold tracking-tight">{v.reportTitle(product)}</h1>
         <p className="text-muted-foreground text-sm">{v.reportPeriod(from, to)}</p>
-        {projectName ? (
-          <p className="text-muted-foreground text-sm">{v.reportProject(projectName)}</p>
+        {projectLabel ? (
+          <p className="text-muted-foreground text-sm">{v.reportProject(projectLabel)}</p>
         ) : null}
         <p className="text-muted-foreground text-xs">{v.reportGenerated(formatDateTime(now.toISOString()))}</p>
       </header>
@@ -82,10 +82,14 @@ export function ValueReportPage() {
       ) : (
         <>
           <Section title={v.title} className="w-full min-w-0 break-inside-avoid">
-            <div className="flex flex-col gap-6">
-              <ValueStats data={d} />
-              <ValueChart data={d} height={240} />
-            </div>
+            {d.priced_tokens === 0 ? (
+              <p className="text-muted-foreground text-sm">{d.unpriced_tokens > 0 ? v.emptyTitle : t.usage.emptyTitle}</p>
+            ) : (
+              <div className="flex flex-col gap-6">
+                <ValueStats data={d} />
+                <ValueChart data={d} height={240} />
+              </div>
+            )}
           </Section>
 
           <Section title={v.reportUsage} className="w-full min-w-0 break-inside-avoid">

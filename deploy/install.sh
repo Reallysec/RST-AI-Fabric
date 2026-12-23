@@ -79,6 +79,18 @@ if [ ! -f .env ]; then
   echo "已生成 .env（数据库密码与 /metrics 监控令牌随机）"
 fi
 
+# docker load can fail (full disk, broken archive) and still exit 0, so check that every image compose
+# starts is here; otherwise compose would try to pull it, which fails offline with a less clear message.
+missing=""
+for img in $(docker compose config --images 2>/dev/null); do
+  docker image inspect "$img" >/dev/null 2>&1 || missing="$missing $img"
+done
+if [ -n "$missing" ]; then
+  echo "镜像导入失败，本机没有:$missing"
+  echo "请检查磁盘空间（df -h）和安装包是否完整，然后重新运行 ./install.sh"
+  exit 1
+fi
+
 # The helper prepares ./updater (shared with the gateway container) before the first start.
 install_updater "$PKG_DIR"
 

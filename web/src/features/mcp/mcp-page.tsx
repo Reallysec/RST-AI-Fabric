@@ -37,7 +37,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { api, queryKeys, type McpServer } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
-import { dataGridLabels, t } from "@/lib/strings"
+import { dataGridLabels, projectName, t } from "@/lib/strings"
 
 import { McpCallsPanel } from "./mcp-calls-panel"
 import { McpConnectDialog, McpTestDialog } from "./mcp-dialogs"
@@ -225,7 +225,7 @@ export function McpPage() {
           onDelete: setDeleting,
         },
         role,
-        new Map((projects.data?.items ?? []).map((p) => [p.id, p.name]))
+        new Map((projects.data?.items ?? []).map((p) => [p.id, projectName(p.id, p.name)]))
       ),
     [role, projects.data]
   )

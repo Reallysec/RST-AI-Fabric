@@ -56,7 +56,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { api, isLicenseRequired, queryKeys, type Key } from "@/lib/api"
 import { applyFilters } from "@/lib/filters"
-import { dataGridLabels, filterLabels, filterOperatorLabels, t } from "@/lib/strings"
+import { dataGridLabels, filterLabels, filterOperatorLabels, projectName, t } from "@/lib/strings"
 
 import { buildKeyColumns } from "./key-columns"
 import { KeyFormSheet } from "./key-form-sheet"
@@ -125,7 +125,7 @@ export function KeysPage() {
         icon: <FolderKanbanIcon className="size-3.5" aria-hidden />,
         type: "select",
         searchable: true,
-        options: projectList.map((p) => ({ value: p.id, label: p.name })),
+        options: projectList.map((p) => ({ value: p.id, label: projectName(p.id, p.name) })),
       },
       {
         id: "group",

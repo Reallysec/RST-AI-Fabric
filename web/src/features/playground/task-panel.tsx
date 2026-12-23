@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { Alert, AlertDescription } from "@/components/reui/alert"
 import { Frame, FrameFooter, FramePanel } from "@/components/reui/frame"
+import { FileDrop } from "@/components/file-drop"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -327,13 +328,13 @@ export function TaskPanel({
       fields = (
         <Field className="gap-2">
           <FieldLabel htmlFor="pg-audio-file">{p.audioFile}</FieldLabel>
-          <Input
+          <FileDrop
             id="pg-audio-file"
-            type="file"
             accept="audio/*,video/webm"
             className="sm:w-96"
-            aria-invalid={tooLarge || undefined}
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            file={file}
+            onFile={setFile}
+            invalid={tooLarge}
           />
           {tooLarge ? <p className="text-destructive text-xs">{p.audioTooLarge}</p> : null}
         </Field>

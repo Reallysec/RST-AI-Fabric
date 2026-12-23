@@ -3,6 +3,7 @@
 # SPDX-FileCopyrightText: 2026 Anhui Reallysec Information Technology Ltd.
 # One-line install:
 #   curl -fsSL https://raw.githubusercontent.com/Reallysec/RST-AI-Fabric/main/deploy/get.sh | sudo bash
+# sudo drops the caller's environment, so settings go after it: ... | sudo RST_FABRIC_VERSION=1.3.0 bash
 # Downloads the offline package of the latest release (or RST_FABRIC_VERSION) from the update site,
 # checks its release signature, extracts it below RST_FABRIC_DIR and runs its install.sh.
 #   RST_FABRIC_VERSION  version to install (default: the latest release)
@@ -71,7 +72,8 @@ main() {
   elif [ "$(id -u)" -eq 0 ]; then dir=/opt/rst-ai-fabric
   else dir=$HOME/rst-ai-fabric
   fi
-  [ -e "$dir/$name" ] && die "$dir/$name 已存在。已安装的网关请在控制台升级，或删除该目录后重试"
+  # Never suggest deleting it: its .env holds the database password of the data volume.
+  [ -e "$dir/$name" ] && die "$dir/$name 已存在。安装没有完成时重新运行 $dir/$name/install.sh；升级请在控制台操作"
 
   echo "下载 RST AI Fabric $version（linux-$arch）..."
   pkg=$WORK/$name.tar.gz
@@ -80,6 +82,10 @@ main() {
   verify "$pkg" "$pkg.sig" file || die "安装包签名无效，已停止（文件可能被篡改或下载不完整）"
   echo "签名校验通过"
 
+  # A validly signed package of another version or architecture must not be extracted here.
+  # (List first: with pipefail, grep -q stopping early would fail the pipe and skip die.)
+  c=$(tar -tzf "$pkg") || die "安装包无法读取"
+  grep -qv "^$name/" <<<"$c" && die "安装包内容与 $name 不符，已停止"
   mkdir -p "$dir"
   tar -xzf "$pkg" -C "$dir"
   [ -x "$dir/$name/install.sh" ] || die "安装包里没有 $name/install.sh"

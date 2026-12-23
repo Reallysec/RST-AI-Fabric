@@ -27,7 +27,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { ApiError, api, queryKeys, type Log } from "@/lib/api"
 import { formatCost, formatDateTime, formatMs, formatNumber } from "@/lib/format"
-import { t } from "@/lib/strings"
+import { projectName, t } from "@/lib/strings"
 
 import { Fact, KeyLink } from "../detail/detail-parts"
 import { isRejected, LogCacheBadge, LogStatusBadge } from "./log-status"
@@ -163,7 +163,7 @@ export function LogDetailSheet({
                       <FilterButton label={t.logs.onlyThisKey} onClick={() => onFilter("key_id", log.key_id)} />
                     </span>
                   </Fact>
-                  <Fact label={t.logs.columns.project}>{log.project_name || "-"}</Fact>
+                  <Fact label={t.logs.columns.project}>{projectName(log.project_id, log.project_name) || "-"}</Fact>
                   <Fact label={t.logs.columns.model}>
                     <span className="flex min-w-0 items-center gap-1">
                       <span className="truncate font-mono text-xs">{log.model || "-"}</span>

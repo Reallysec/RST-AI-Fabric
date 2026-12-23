@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog"
 import type { Key } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
-import { t } from "@/lib/strings"
+import { projectName, t } from "@/lib/strings"
 
 export type BulkCreated = { items: { key: Key; secret: string }[]; error?: string }
 
@@ -25,7 +25,7 @@ function csvCell(v: string) {
 }
 
 function downloadCsv(items: BulkCreated["items"]) {
-  const rows = [t.bulk.csvHeader, ...items.map((i) => [i.key.name, i.secret, i.key.project_name, i.key.id])]
+  const rows = [t.bulk.csvHeader, ...items.map((i) => [i.key.name, i.secret, projectName(i.key.project_id, i.key.project_name), i.key.id])]
   // BOM so Excel opens UTF-8 (Chinese names) correctly.
   const blob = new Blob(["﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n")], {
     type: "text/csv;charset=utf-8",

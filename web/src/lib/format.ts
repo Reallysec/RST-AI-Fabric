@@ -99,6 +99,10 @@ export function formatRelative(value: string | null | undefined) {
 }
 
 /** MiB as "12.3 GB" / "512 MB". */
+export function formatFileSize(bytes: number) {
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : formatMiB(bytes / 1024 / 1024)
+}
+
 export function formatMiB(mib: number) {
   if (mib >= 1024) return `${(mib / 1024).toFixed(mib >= 10240 ? 0 : 1)} GB`
   return `${Math.round(mib)} MB`

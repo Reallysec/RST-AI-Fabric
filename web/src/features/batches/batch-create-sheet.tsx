@@ -8,16 +8,16 @@ import { useEffect, useRef, useState, type FormEvent } from "react"
 import { toast } from "sonner"
 
 import { Alert, AlertDescription } from "@/components/reui/alert"
+import { FileDrop } from "@/components/file-drop"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { api, BatchLinesError, queryKeys, type Batch } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
-import { t } from "@/lib/strings"
+import { projectName, t } from "@/lib/strings"
 
 import { batchErrorText, keyOptions, SelectField, useBatchKeys } from "./batch-fields"
 import { readPreview, tableFields, type TablePreview } from "./table-preview"
@@ -84,7 +84,7 @@ export function BatchCreateSheet({
     reset()
   }, [open, projectId, reset])
 
-  const projects = [...new Map(keys.map((k) => [k.project_id, k.project_name])).entries()].map(([value, label]) => ({
+  const projects = [...new Map(keys.map((k) => [k.project_id, projectName(k.project_id, k.project_name)])).entries()].map(([value, label]) => ({
     value,
     label,
   }))
@@ -116,13 +116,13 @@ export function BatchCreateSheet({
   const reading = file !== null && !isJsonl && !table && !unreadable
   const missing = (value: unknown) => (touched && !value ? t.batches.create.required : null)
 
-  function pick(next: File | null) {
+  function pick(next: File) {
     picked.current = next
     setFile(next)
     setTable(null)
     setUnreadable(false)
     create.reset()
-    if (next && !next.name.toLowerCase().endsWith(".jsonl")) {
+    if (!next.name.toLowerCase().endsWith(".jsonl")) {
       // Another file may have been picked meanwhile.
       readPreview(next).then(
         (p) => picked.current === next && setTable(p),
@@ -152,19 +152,14 @@ export function BatchCreateSheet({
             <FieldGroup className="gap-5">
               <Field className="gap-2" data-invalid={tooLarge || unreadable || missing(file) ? true : undefined}>
                 <FieldLabel htmlFor="batch-file">{t.batches.create.file}</FieldLabel>
-                <Input
+                <FileDrop
                   id="batch-file"
-                  type="file"
                   accept=".csv,.txt,.jsonl"
-                  aria-describedby="batch-file-desc"
-                  aria-invalid={tooLarge || unreadable || missing(file) ? true : undefined}
-                  data-testid="batch-file"
-                  // So that a corrected file with the same name can be picked again.
-                  onClick={(e) => {
-                    e.currentTarget.value = ""
-                    pick(null)
-                  }}
-                  onChange={(e) => pick(e.target.files?.[0] ?? null)}
+                  file={file}
+                  onFile={pick}
+                  invalid={tooLarge || unreadable || missing(file) !== null}
+                  describedBy="batch-file-desc"
+                  testId="batch-file"
                 />
                 <FieldDescription id="batch-file-desc" className="text-xs">
                   {t.batches.create.fileHint}

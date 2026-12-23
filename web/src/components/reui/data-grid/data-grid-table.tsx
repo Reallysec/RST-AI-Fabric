@@ -37,6 +37,7 @@ import type {
 import { flexRender, Subscribe } from "@tanstack/react-table"
 import type { Cell, Column, Header, Row } from "@tanstack/react-table"
 import { cn } from "@/lib/utils"
+import { CardViewToggle, DataGridCards, useCardView } from "@/components/data-grid-cards"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -2977,10 +2978,23 @@ function DataGridTable<TData extends object>({
   renderHeader?: boolean
 }) {
   const { table, props } = useDataGrid()
+  const view = useCardView()
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table)
   const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table)
 
+  // Local change: rows are cards on phones.
+  const toggle = view.isMobile ? <CardViewToggle cards={view.cards} onToggle={view.toggle} /> : null
+  if (view.cards && !footerContent)
+    return (
+      <>
+        {toggle}
+        <DataGridCards />
+      </>
+    )
+
   return (
+    <>
+    {toggle}
     <DataGridTableViewport>
       <DataGridTableBase>
         {renderHeader && (
@@ -3052,6 +3066,7 @@ function DataGridTable<TData extends object>({
         )}
       </DataGridTableBase>
     </DataGridTableViewport>
+    </>
   )
 }
 

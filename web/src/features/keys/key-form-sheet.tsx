@@ -61,7 +61,7 @@ import {
   type Project,
 } from "@/lib/api"
 import { formatDate, formatNumber } from "@/lib/format"
-import { t } from "@/lib/strings"
+import { projectName, t } from "@/lib/strings"
 
 const EMPTY: KeyInput = {
   name: "",
@@ -313,10 +313,10 @@ export function KeyFormSheet({
 
   // Keep the key's current project selectable even if the list hasn't loaded yet.
   const projectOptions = projects.some((p) => p.id === form.project_id)
-    ? projects.map((p) => ({ value: p.id, label: p.name }))
+    ? projects.map((p) => ({ value: p.id, label: projectName(p.id, p.name) }))
     : [
-        { value: form.project_id, label: editing?.project_name || form.project_id },
-        ...projects.map((p) => ({ value: p.id, label: p.name })),
+        { value: form.project_id, label: projectName(form.project_id, editing?.project_name ?? "") || form.project_id },
+        ...projects.map((p) => ({ value: p.id, label: projectName(p.id, p.name) })),
       ]
 
   const bulkSave = useMutation({

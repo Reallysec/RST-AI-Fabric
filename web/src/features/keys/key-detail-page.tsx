@@ -18,7 +18,7 @@ import { UsageBudget } from "@/components/usage-budget"
 import { useCanWrite } from "@/hooks/use-can-write"
 import { ApiError, api, queryKeys, type Key, type KeyStats, type StatsRange } from "@/lib/api"
 import { formatCompact, formatDate, formatDateTime, formatNumber } from "@/lib/format"
-import { t } from "@/lib/strings"
+import { projectName, t } from "@/lib/strings"
 
 import {
   compactCell,
@@ -79,7 +79,7 @@ function KeyConfig({ k }: { k: Key }) {
   return (
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Fact label={t.keys.form.project}>{k.project_name || k.project_id}</Fact>
+        <Fact label={t.keys.form.project}>{projectName(k.project_id, k.project_name) || k.project_id}</Fact>
         <Fact label={t.keys.form.group}>
           {k.group || <span className="text-muted-foreground">{t.keys.ungrouped}</span>}
         </Fact>

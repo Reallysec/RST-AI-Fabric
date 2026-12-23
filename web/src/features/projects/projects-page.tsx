@@ -62,7 +62,7 @@ import {
   type ProjectRole,
 } from "@/lib/api"
 import { formatCost, formatDate, formatNumber } from "@/lib/format"
-import { dataGridLabels, t } from "@/lib/strings"
+import { dataGridLabels, projectDescription, projectName, t } from "@/lib/strings"
 
 import { BalanceText } from "./balance-text"
 import { ProjectFormSheet } from "./project-form-sheet"
@@ -107,7 +107,7 @@ function buildColumns(actions: Actions): ColumnDef<DataGridFeatures, Project>[] 
         <div className="flex min-w-0 flex-col gap-0.5">
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="text-foreground truncate text-sm font-medium">
-              {row.original.name}
+              {projectName(row.original.id, row.original.name)}
             </span>
             {row.original.is_default ? (
               <Badge variant="secondary">{t.projects.defaultBadge}</Badge>
@@ -124,7 +124,7 @@ function buildColumns(actions: Actions): ColumnDef<DataGridFeatures, Project>[] 
           </div>
           {row.original.description ? (
             <span className="text-muted-foreground truncate text-xs">
-              {row.original.description}
+              {projectDescription(row.original.id, row.original.description)}
             </span>
           ) : null}
         </div>
@@ -218,7 +218,7 @@ function buildColumns(actions: Actions): ColumnDef<DataGridFeatures, Project>[] 
                 size="icon"
                 variant="ghost"
                 className="size-7"
-                aria-label={t.common.actionsFor(row.original.name)}
+                aria-label={t.common.actionsFor(projectName(row.original.id, row.original.name))}
                   data-testid="row-actions"
               />
             }
@@ -412,7 +412,7 @@ export function ProjectsPage() {
 
       <ConfirmDeleteDialog
         open={deleting !== null}
-        title={deleting ? t.projects.deleteTitle(deleting.name) : ""}
+        title={deleting ? t.projects.deleteTitle(projectName(deleting.id, deleting.name)) : ""}
         description={t.projects.deleteDescription}
         pending={remove.isPending}
         onConfirm={() => deleting && remove.mutate(deleting)}

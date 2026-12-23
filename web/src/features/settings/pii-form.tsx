@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Anhui Reallysec Information Technology Ltd.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useMutation } from "@tanstack/react-query"
+import { useState } from "react"
 import { toast } from "sonner"
 
 import { AdvancedSection } from "@/components/advanced-section"
@@ -14,12 +14,12 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { PII_TYPES, api, queryKeys, type PIIConfig, type PIIType } from "@/lib/api"
+import { PII_TYPES, api, type PIIConfig, type PIIType } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
 import { t } from "@/lib/strings"
 
+import { useSafetySection } from "./safety-section"
 import { SettingRow, SettingsCard } from "./settings-parts"
-import { SaveButton } from "./system-forms"
 
 const DEFAULT_PII: PIIConfig = {
   enabled: false,
@@ -91,64 +91,30 @@ function PiiTester({ types, style }: { types: PIIType[]; style: PIIConfig["mask_
   )
 }
 
+const noPiiTypes = (pii: PIIConfig) => pii.enabled && pii.types.length === 0
+
 export function PiiForm() {
-  const queryClient = useQueryClient()
-  const current = useQuery({ queryKey: queryKeys.contentSafety, queryFn: api.contentSafety.get })
-  const [pii, setPii] = useState<PIIConfig>(DEFAULT_PII)
-  const [advancedOpen, setAdvancedOpen] = useState(false)
-
-  // The keyword form shares this query; saving it must not wipe unsaved edits
-  // here. Reset from the server only on first load or while not dirty.
-  const loaded = useRef<PIIConfig | null>(null)
-  useEffect(() => {
-    if (!current.data) return
-    const next = current.data.pii ?? DEFAULT_PII
-    const base = loaded.current
-    if (base !== null && JSON.stringify(pii) !== JSON.stringify(base)) return
-    loaded.current = next
-    setPii(next)
-    if (base === null) setAdvancedOpen(next.mask_style !== DEFAULT_PII.mask_style || next.mask_output !== DEFAULT_PII.mask_output)
-    // Only server data changes should trigger a reset, not editing.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current.data])
-
-  const save = useMutation({
-    // Only the PII section changes; the keyword part is sent back as stored.
-    mutationFn: (next: PIIConfig) => {
-      const { enabled, action, words } = current.data!
-      return api.contentSafety.update({ enabled, action, words, pii: next })
-    },
-    onSuccess: (data) => {
-      // Adopt the saved values as the new clean baseline.
-      const saved = data.pii ?? DEFAULT_PII
-      loaded.current = saved
-      setPii(saved)
-      queryClient.setQueryData(queryKeys.contentSafety, data)
-      toast.success(t.settings.piiSaved)
-    },
-    onError: (error) => toast.error(t.common.requestFailed, { description: error.message }),
-  })
-
-  const noTypes = pii.enabled && pii.types.length === 0
-  const set = (patch: Partial<PIIConfig>) => setPii((p) => ({ ...p, ...patch }))
-  const toggleType = (k: PIIType, on: boolean) =>
-    set({ types: PII_TYPES.filter((x) => (x === k ? on : pii.types.includes(x))) })
-
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    if (noTypes) return
-    save.mutate(pii)
-  }
+  const { current, draft: pii, set } = useSafetySection<PIIConfig>(
+    "pii",
+    (data) => data.pii ?? DEFAULT_PII,
+    (next) => ({ pii: next }),
+    { invalid: noPiiTypes },
+  )
+  // Open from the start when something in it is set.
+  const [advanced, setAdvanced] = useState<boolean | null>(null)
 
   if (current.isError) return <RegionError error={current.error} onRetry={() => current.refetch()} />
-  if (!current.data) return <Skeleton className="h-96 w-full" />
+  if (!current.data || !pii) return <Skeleton className="h-96 w-full" />
+
+  const noTypes = noPiiTypes(pii)
+  const toggleType = (k: PIIType, on: boolean) =>
+    set({ types: PII_TYPES.filter((x) => (x === k ? on : pii.types.includes(x))) })
+  const stored = current.data.pii ?? DEFAULT_PII
+  const advancedOpen = advanced ?? (stored.mask_style !== DEFAULT_PII.mask_style || stored.mask_output !== DEFAULT_PII.mask_output)
 
   return (
-    <form onSubmit={handleSubmit} data-testid="pii-form">
-      <SettingsCard
-        title={t.settings.piiTitle}
-        footer={<SaveButton pending={save.isPending} disabled={noTypes} testId="pii-save" />}
-      >
+    <div data-testid="pii-form">
+      <SettingsCard title={t.settings.piiTitle}>
         <SettingRow title={t.settings.piiEnabled} description={t.settings.piiEnabledHint} labelFor="pii-enabled">
           <div className="flex @md/field-group:justify-end">
             <Switch id="pii-enabled" checked={pii.enabled} onCheckedChange={(v) => set({ enabled: v })} data-testid="pii-enabled-switch" />
@@ -190,7 +156,7 @@ export function PiiForm() {
 
         <AdvancedSection
           open={advancedOpen}
-          onOpenChange={setAdvancedOpen}
+          onOpenChange={setAdvanced}
           setCount={(pii.mask_style !== DEFAULT_PII.mask_style ? 1 : 0) + (pii.mask_output !== DEFAULT_PII.mask_output ? 1 : 0)}
           className="gap-0 border-t-0 pt-0"
           headerClassName="px-4 py-2"
@@ -229,6 +195,6 @@ export function PiiForm() {
         </SettingRow>
         </AdvancedSection>
       </SettingsCard>
-    </form>
+    </div>
   )
 }

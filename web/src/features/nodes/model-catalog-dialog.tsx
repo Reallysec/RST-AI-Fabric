@@ -6,10 +6,10 @@ import { DownloadIcon, RefreshCwIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { RegionError } from "@/components/region-error"
+import { FileDrop } from "@/components/file-drop"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { api, queryKeys, type ModelCatalog } from "@/lib/api"
@@ -67,17 +67,13 @@ export function ModelCatalogDialog({ open, onOpenChange }: { open: boolean; onOp
             </dl>
             <Field className="gap-2">
               <FieldLabel htmlFor="catalog-file">{t.deployments.modelCatalog.upload}</FieldLabel>
-              <Input
+              <FileDrop
                 id="catalog-file"
-                type="file"
                 accept=".json"
-                disabled={change.isPending}
-                data-testid="catalog-file"
-                onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  e.target.value = "" // the same file can be picked again after a correction
-                  if (file) void upload(file)
-                }}
+                file={null}
+                pending={change.isPending}
+                testId="catalog-file"
+                onFile={(file) => void upload(file)}
               />
               <FieldDescription className="text-xs">{t.deployments.modelCatalog.uploadHint}</FieldDescription>
             </Field>

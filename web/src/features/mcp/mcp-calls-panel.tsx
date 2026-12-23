@@ -27,7 +27,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/components/ui/skeleton"
 import { api, queryKeys, type McpCall, type McpCallStatus, type McpServer } from "@/lib/api"
 import { formatDateTime, formatMs } from "@/lib/format"
-import { dataGridLabels, t } from "@/lib/strings"
+import { dataGridLabels, projectName, t } from "@/lib/strings"
 
 const STATUS_VARIANT: Record<McpCallStatus, BadgeProps["variant"]> = {
   ok: "success-light",
@@ -79,7 +79,7 @@ function buildColumns(onArguments: (call: McpCall) => void): ColumnDef<DataGridF
       cell: ({ row }) => (
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate text-sm">{row.original.key_name || "-"}</span>
-          <span className="text-muted-foreground truncate text-xs">{row.original.project_name}</span>
+          <span className="text-muted-foreground truncate text-xs">{projectName(row.original.project_id, row.original.project_name)}</span>
         </div>
       ),
       size: 170,

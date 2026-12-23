@@ -478,7 +478,7 @@ export function AlertsPage() {
           <TabsTrigger value="rules">
             {t.alerts.tabs.rules}
             {isDirty(draft, rules.data) ? (
-              <span className="bg-warning size-1.5 rounded-full" role="img" aria-label={t.alerts.rules.unsaved} />
+              <span className="bg-warning size-1.5 rounded-full" role="img" aria-label={t.common.unsaved} />
             ) : null}
           </TabsTrigger>
           <TabsTrigger value="channels">{t.alerts.tabs.channels}</TabsTrigger>

@@ -68,7 +68,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { api, queryKeys, type Log, type LogQuery } from "@/lib/api"
 import { getActiveFilters } from "@/lib/filters"
 import { displayKeyName, formatCost, formatDateTime, formatMs, formatNumber } from "@/lib/format"
-import { dataGridLabels, filterLabels, filterOperatorLabels, t } from "@/lib/strings"
+import { dataGridLabels, filterLabels, filterOperatorLabels, projectName, t } from "@/lib/strings"
 
 import { LogDetailSheet } from "./log-detail-sheet"
 import { isRejected, LogCacheBadge, LogStatusBadge } from "./log-status"
@@ -190,7 +190,7 @@ function buildColumns(p95: number, onView: (log: Log) => void): ColumnDef<DataGr
       header: ({ column }) => <DataGridColumnHeader column={column} visibility />,
       cell: ({ row }) => (
         <span className="text-muted-foreground block truncate text-sm" title={row.original.project_id}>
-          {row.original.project_name || "-"}
+          {projectName(row.original.project_id, row.original.project_name) || "-"}
         </span>
       ),
       size: 130,
@@ -382,7 +382,7 @@ export function LogsPage() {
         type: "select",
         searchable: true,
         operators: IS_ONLY,
-        options: (projects.data?.items ?? []).map((p) => ({ value: p.id, label: p.name })),
+        options: (projects.data?.items ?? []).map((p) => ({ value: p.id, label: projectName(p.id, p.name) })),
       },
       {
         id: "model",

@@ -3,6 +3,8 @@
 
 import type { CatalogModel, Engine } from "@/lib/api"
 
+import { sglangToolArgs } from "./deployment-args"
+
 /**
  * "Fits this node" sizing for deployments: a rough estimate of tensor-parallel size and --max-model-len for the selected GPUs.
  *
@@ -48,7 +50,11 @@ const SIZING_FLAGS: Record<Exclude<Engine, "custom">, { tp: string; context: str
 }
 
 /** Every flag a sizing can set, on any engine. */
-export const ALL_SIZING_FLAGS = Object.values(SIZING_FLAGS).flatMap((f) => [f.tp, f.context, ...(f.memory ? [f.memory] : [])])
+export const ALL_SIZING_FLAGS = [
+  ...Object.values(SIZING_FLAGS).flatMap((f) => [f.tp, f.context, ...(f.memory ? [f.memory] : [])]),
+  "--enable-auto-tool-choice",
+  "--tool-call-parser",
+]
 
 /** Catalog entries that `engine` serves without settings of its own (the extra args are vLLM's). */
 export function catalogFor(models: CatalogModel[], engine: Engine): CatalogModel[] {
@@ -112,7 +118,7 @@ export function sizeModel(gpuMiB: number[], m: CatalogModel, engine: Exclude<Eng
     flags.context,
     String(best.len),
     ...(flags.memory ? [flags.memory, String(GPU_MEMORY_UTILIZATION)] : []),
-    ...(engine === "vllm" ? (m.extra_args ?? []) : []),
+    ...(engine === "vllm" ? (m.extra_args ?? []) : engine === "sglang" ? sglangToolArgs(m.extra_args) : []),
   ]
   return { fits: true, tp: best.tp, maxModelLen: best.len, args }
 }

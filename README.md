@@ -40,7 +40,7 @@ You need a Linux host (x86_64 or ARM64) with Docker 20.10+ and the Compose plugi
 curl -fsSL https://raw.githubusercontent.com/Reallysec/RST-AI-Fabric/main/deploy/get.sh | sudo bash
 ```
 
-The script downloads the latest offline package for your CPU, checks its release signature, extracts it to `/opt/rst-ai-fabric/` and runs its `install.sh`. Set `RST_FABRIC_VERSION=1.3.0` to pick a version. The initial admin password is in the log: `cd /opt/rst-ai-fabric/rst-ai-fabric-*/ && docker compose logs rst-ai-fabric | grep password`.
+The script downloads the latest offline package for your CPU, checks its release signature, extracts it to `/opt/rst-ai-fabric/` and runs its `install.sh`. To pick a version, put it after `sudo`: `... | sudo RST_FABRIC_VERSION=1.3.0 bash` (an exported variable does not reach the script through `sudo`). The initial admin password is in the log: `cd /opt/rst-ai-fabric/rst-ai-fabric-*/ && docker compose logs rst-ai-fabric | grep password`.
 
 For an offline host, copy the package over and install it by hand:
 

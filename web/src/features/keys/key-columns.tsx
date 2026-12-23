@@ -33,7 +33,7 @@ import { UsageBudget } from "@/components/usage-budget"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import type { Key, KeyStatus } from "@/lib/api"
 import { formatCompact, formatDate, formatDateTime, formatNumber } from "@/lib/format"
-import { t } from "@/lib/strings"
+import { projectName, t } from "@/lib/strings"
 
 export type KeyActions = {
   onEdit: (key: Key) => void
@@ -212,7 +212,7 @@ export function buildKeyColumns(
       header: ({ column }) => <DataGridColumnHeader column={column} visibility />,
       cell: ({ row }) => (
         <span className="block truncate text-sm" title={row.original.project_id}>
-          {row.original.project_name}
+          {projectName(row.original.project_id, row.original.project_name)}
         </span>
       ),
       size: 140,
@@ -329,9 +329,8 @@ export function buildKeyColumns(
         const { token_quota: quota, tokens_used: used } = row.original
         if (quota <= 0) {
           return (
-            <span className="text-xs tabular-nums">
+            <span className="text-xs tabular-nums" title={t.common.unlimited}>
               {formatCompact(used)}
-              <span className="text-muted-foreground"> / {t.common.unlimited}</span>
             </span>
           )
         }

@@ -36,7 +36,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { api, queryKeys, type McpServer, type McpServerInput } from "@/lib/api"
-import { t } from "@/lib/strings"
+import { projectName, t } from "@/lib/strings"
 
 import { mcpEndpoint } from "./mcp-endpoint"
 
@@ -199,7 +199,7 @@ export function McpFormSheet({
     })
   }
 
-  const projectOptions = (projects.data?.items ?? []).map((p) => ({ value: p.id, label: p.name }))
+  const projectOptions = (projects.data?.items ?? []).map((p) => ({ value: p.id, label: projectName(p.id, p.name) }))
   const toolOptions = loaded
     ? [...new Set([...loaded, ...form.tools])].map((name) => ({ value: name, label: name }))
     : []

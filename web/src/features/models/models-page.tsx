@@ -83,6 +83,51 @@ export function UpstreamStatus({ upstream }: { upstream: Upstream }) {
   )
 }
 
+/**
+ * One line per model instead of one per upstream: the addresses take the widest
+ * column and are on the detail page anyway (audit U18).
+ */
+function UpstreamSummary({ upstreams }: { upstreams: Upstream[] }) {
+  if (upstreams.length === 0) return <span className="text-muted-foreground text-xs">-</span>
+  const active = upstreams.filter((u) => u.enabled && !u.auto_state)
+  const healthy = active.filter((u) => u.healthy).length
+  const inflight = upstreams.reduce((sum, u) => sum + u.inflight, 0)
+  const engines = active.flatMap((u) => (u.engine ? [u.engine] : []))
+  const engine = engines.length
+    ? {
+        running: engines.reduce((sum, e) => sum + e.running, 0),
+        waiting: engines.reduce((sum, e) => sum + e.waiting, 0),
+        // the fullest cache is the one that starts queueing first
+        kv_cache_usage: Math.max(...engines.map((e) => e.kv_cache_usage)),
+      }
+    : null
+  let status
+  if (active.length === 0) status = <UpstreamStatus upstream={upstreams[0]} />
+  else if (upstreams.length === 1) status = <UpstreamStatus upstream={active[0]} />
+  else
+    status = (
+      <Badge
+        variant={healthy === active.length ? "success-light" : healthy === 0 ? "destructive-light" : "warning-light"}
+        className="tabular-nums"
+      >
+        {t.models.healthyCount(healthy, active.length)}
+      </Badge>
+    )
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5 py-0.5">
+      <div className="flex min-w-0 items-center gap-1.5">
+        {status}
+        {inflight > 0 ? (
+          <Badge variant="info-light" className="shrink-0 tabular-nums">
+            {t.models.inflight(formatNumber(inflight))}
+          </Badge>
+        ) : null}
+      </div>
+      {engine ? <EngineStats engine={engine} /> : null}
+    </div>
+  )
+}
+
 function price(value: number) {
   return value.toFixed(value % 1 === 0 ? 0 : 2)
 }
@@ -125,27 +170,8 @@ function buildColumns(actions: Actions): ColumnDef<DataGridFeatures, Model>[] {
       id: "upstream",
       accessorFn: (row) => row.upstreams.length,
       header: ({ column }) => <DataGridColumnHeader column={column} />,
-      cell: ({ row }) => (
-        <div className="flex min-w-0 flex-col gap-1.5 py-0.5">
-          {row.original.upstreams.map((u) => (
-            <div key={u.id} className="flex min-w-0 flex-col gap-0.5">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <UpstreamStatus upstream={u} />
-              <span className="truncate font-mono text-xs" title={`${u.url} · ${u.upstream_model}`}>
-                {u.url}
-              </span>
-              {u.inflight > 0 ? (
-                <Badge variant="info-light" className="shrink-0 tabular-nums">
-                  {t.models.inflight(formatNumber(u.inflight))}
-                </Badge>
-              ) : null}
-            </div>
-            {u.enabled && !u.auto_state ? <EngineStats engine={u.engine} /> : null}
-            </div>
-          ))}
-        </div>
-      ),
-      size: 420,
+      cell: ({ row }) => <UpstreamSummary upstreams={row.original.upstreams} />,
+      size: 260,
       enableSorting: false,
       meta: {
         headerTitle: t.models.columns.upstream,

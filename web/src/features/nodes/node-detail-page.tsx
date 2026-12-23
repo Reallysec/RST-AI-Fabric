@@ -65,7 +65,7 @@ import { formatWatts, gpuNames, GpuPanel } from "./gpu-panel"
 import { ModelFilesSection } from "./model-files-panel"
 
 const d = t.nodeDetail
-const GRID = "grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 xl:grid-cols-4"
+const GRID = "grid grid-cols-2 items-stretch gap-3 sm:gap-6 xl:grid-cols-4"
 
 const RANGES: { value: NodeRange; label: string }[] = [
   { value: "1h", label: d.range["1h"] },
@@ -334,8 +334,8 @@ function GpuTrendChart({
 }
 
 const hostConfig = {
-  load: { label: d.hostChart.load, color: "var(--color-blue-600)" },
-  mem: { label: d.hostChart.mem, color: "var(--color-violet-500)" },
+  load: { label: d.hostChart.load, color: "var(--primary)" },
+  mem: { label: d.hostChart.mem, color: "var(--muted-foreground)" },
 } satisfies ChartConfig
 
 function HostChart({ detail, range }: { detail: NodeDetail; range: NodeRange }) {

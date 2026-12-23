@@ -37,7 +37,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { useCanWrite } from "@/hooks/use-can-write"
 import { api, queryKeys, type Member, type Project, type ProjectRole } from "@/lib/api"
 import { formatDate } from "@/lib/format"
-import { t } from "@/lib/strings"
+import { projectName, t } from "@/lib/strings"
 
 const ROLE_OPTIONS: { value: ProjectRole; label: string }[] = [
   { value: "member", label: t.projects.myRole.member },
@@ -112,7 +112,7 @@ export function ProjectMembersSheet({
     <Sheet open={project !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="w-full gap-0 sm:max-w-lg">
         <SheetHeader>
-          <SheetTitle>{project ? t.projects.membersTitle(project.name) : ""}</SheetTitle>
+          <SheetTitle>{project ? t.projects.membersTitle(projectName(project.id, project.name)) : ""}</SheetTitle>
           <SheetDescription>{t.projects.membersDescription}</SheetDescription>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-2">

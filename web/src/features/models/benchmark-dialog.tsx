@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent } from "react"
 import { toast } from "sonner"
 
+import { FileDrop } from "@/components/file-drop"
 import { AdvancedSection } from "@/components/advanced-section"
 import { LimitField } from "@/components/limit-field"
 import { Alert, AlertDescription } from "@/components/reui/alert"
@@ -12,7 +13,6 @@ import { SegmentedControl } from "@/components/segmented-control"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group"
 import { Spinner } from "@/components/ui/spinner"
 import { api, type BenchmarkConfig, type BenchmarkMode, type Model } from "@/lib/api"
@@ -90,10 +90,9 @@ export function BenchmarkDialog({
     onSuccess: (d) => setDataset(d),
     onError: (error) => setFileError(error.message),
   })
-  function pickFile(file: File | undefined) {
+  function pickFile(file: File) {
     setDataset(null)
     setFileError("")
-    if (!file) return
     if (file.size > MAX_DATASET_BYTES) {
       setFileError(s.datasetTooLarge)
       return
@@ -167,21 +166,16 @@ export function BenchmarkDialog({
                 <FieldLabel htmlFor="bench-dataset" className="sr-only">
                   {s.datasetFile}
                 </FieldLabel>
-                <Input
+                <FileDrop
                   id="bench-dataset"
-                  type="file"
                   accept=".json,application/json"
-                  aria-invalid={datasetInvalid || undefined}
-                  data-testid="benchmark-dataset"
-                  disabled={upload.isPending}
-                  onClick={(e) => {
-                    e.currentTarget.value = "" // so that a fixed file with the same name can be picked again
-                  }}
-                  onChange={(e) => pickFile(e.currentTarget.files?.[0])}
+                  file={dataset ?? (upload.isPending ? (upload.variables ?? null) : null)}
+                  onFile={pickFile}
+                  pending={upload.isPending}
+                  invalid={datasetInvalid}
+                  testId="benchmark-dataset"
                 />
-                {upload.isPending ? (
-                  <Spinner className="size-4" />
-                ) : fileError || (touched && datasetMissing) ? (
+                {fileError || (touched && datasetMissing) ? (
                   <FieldError>{fileError || s.datasetMissing}</FieldError>
                 ) : dataset ? (
                   <FieldDescription data-testid="benchmark-dataset-name">

@@ -66,7 +66,7 @@ import {
   toDateParam,
 } from "@/lib/format"
 import { acceptLanguage } from "@/lib/i18n/locale"
-import { dataGridLabels, t } from "@/lib/strings"
+import { dataGridLabels, projectName, t } from "@/lib/strings"
 
 import { KeyLink } from "../detail/detail-parts"
 import { MetricCardsSkeleton, MetricGrid, type Metric } from "../overview/metric-cards"
@@ -77,7 +77,7 @@ import { DateRangePicker, MAX_RANGE_DAYS, presetRange, rangeDays, shiftDays } fr
 
 const GROUPS: UsageGroup[] = ["project", "key", "model", "day"]
 const ALL = "__all__"
-const KPI_GRID = "grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 xl:grid-cols-4"
+const KPI_GRID = "grid grid-cols-2 items-stretch gap-3 sm:gap-6 xl:grid-cols-4"
 
 /** Downloads a CSV export, checking the status first so a JSON error body
  * is shown as a toast instead of being saved as the file. */
@@ -373,7 +373,7 @@ export function UsagePage() {
   const projectOptions = useMemo(
     () => [
       { value: ALL, label: t.usage.allProjects },
-      ...(projects.data?.items ?? []).map((p) => ({ value: p.id, label: p.name })),
+      ...(projects.data?.items ?? []).map((p) => ({ value: p.id, label: projectName(p.id, p.name) })),
     ],
     [projects.data]
   )

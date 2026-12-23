@@ -42,7 +42,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { api, queryKeys, type Batch, type BatchQuery, type BatchStatus } from "@/lib/api"
 import { displayKeyName, formatDateTime, formatNumber } from "@/lib/format"
-import { dataGridLabels, t } from "@/lib/strings"
+import { dataGridLabels, projectName, t } from "@/lib/strings"
 
 import { BatchCreateSheet } from "./batch-create-sheet"
 import { BatchDetailSheet } from "./batch-detail-sheet"
@@ -169,7 +169,7 @@ function buildColumns(
       id: "project_name",
       header: ({ column }) => <DataGridColumnHeader column={column} />,
       cell: ({ row }) => (
-        <span className="block truncate text-sm">{row.original.project_name || "-"}</span>
+        <span className="block truncate text-sm">{projectName(row.original.project_id, row.original.project_name) || "-"}</span>
       ),
       size: 112,
       enableSorting: false,
@@ -304,7 +304,7 @@ export function BatchesPage() {
 
   const projectOptions = [
     { value: "", label: t.batches.allProjects },
-    ...(projects.data?.items ?? []).map((p) => ({ value: p.id, label: p.name })),
+    ...(projects.data?.items ?? []).map((p) => ({ value: p.id, label: projectName(p.id, p.name) })),
   ]
   const filterBy = (set: (v: string) => void) => (value: string) => {
     set(value)

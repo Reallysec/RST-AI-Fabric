@@ -9,11 +9,10 @@ import { toast } from "sonner"
 import { RegionError } from "@/components/region-error"
 import { Badge } from "@/components/reui/badge"
 import { ee } from "@/ee-registry"
+import { FileDrop } from "@/components/file-drop"
 import { StartUpgradeButton, UpgradeProgress } from "@/components/upgrade-panel"
 import { canStartUpgrade, upgradeActive, useUpgradeStatus } from "@/hooks/use-upgrade"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { ApiError, api, queryKeys } from "@/lib/api"
@@ -27,7 +26,6 @@ function OfflineUpload({ disabled }: { disabled: boolean }) {
   const [pkg, setPkg] = useState<File | null>(null)
   const [sig, setSig] = useState<File | null>(null)
   const [progress, setProgress] = useState(0)
-  const [inputKey, setInputKey] = useState(0)
   const upload = useMutation({
     mutationFn: () => api.system.uploadUpgradePackage(pkg!, sig!, setProgress),
     onMutate: () => setProgress(0),
@@ -36,7 +34,6 @@ function OfflineUpload({ disabled }: { disabled: boolean }) {
       toast.success(t.upgrade.uploadedOk)
       setPkg(null)
       setSig(null)
-      setInputKey((k) => k + 1)
     },
     onError: (error) => toast.error(t.common.requestFailed, { description: error.message }),
   })
@@ -46,26 +43,25 @@ function OfflineUpload({ disabled }: { disabled: boolean }) {
       <div className="grid gap-3 @md/field-group:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="upgrade-pkg" className="text-muted-foreground text-xs">{t.upgrade.choosePackage}</label>
-          <Input
-            key={`pkg-${inputKey}`}
+          <FileDrop
             id="upgrade-pkg"
-            type="file"
             accept=".gz,.tgz,application/gzip"
+            file={pkg}
+            onFile={setPkg}
             disabled={busy}
-            data-testid="upgrade-pkg-input"
-            onChange={(e) => setPkg(e.target.files?.[0] ?? null)}
+            progress={upload.isPending ? progress : undefined}
+            testId="upgrade-pkg-input"
           />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="upgrade-sig" className="text-muted-foreground text-xs">{t.upgrade.chooseSignature}</label>
-          <Input
-            key={`sig-${inputKey}`}
+          <FileDrop
             id="upgrade-sig"
-            type="file"
             accept=".sig"
+            file={sig}
+            onFile={setSig}
             disabled={busy}
-            data-testid="upgrade-sig-input"
-            onChange={(e) => setSig(e.target.files?.[0] ?? null)}
+            testId="upgrade-sig-input"
           />
         </div>
       </div>
@@ -80,9 +76,6 @@ function OfflineUpload({ disabled }: { disabled: boolean }) {
           {upload.isPending ? <Spinner data-icon="inline-start" /> : <UploadIcon data-icon="inline-start" aria-hidden="true" />}
           {upload.isPending ? t.upgrade.uploading(Math.round(progress * 100)) : t.upgrade.upload}
         </Button>
-        {upload.isPending ? (
-          <Progress value={progress * 100} aria-label={t.upgrade.upload} className="max-w-48 flex-1" />
-        ) : null}
       </div>
     </div>
   )

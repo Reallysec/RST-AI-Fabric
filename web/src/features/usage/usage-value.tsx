@@ -24,8 +24,8 @@ import { DetailTable, header, Section } from "../detail/detail-parts"
 const v = t.value
 
 const chartConfig = {
-  cloud: { label: v.chart.cloud, color: "var(--color-blue-600)" },
-  local: { label: v.chart.local, color: "var(--color-emerald-500)" },
+  cloud: { label: v.chart.cloud, color: "var(--muted-foreground)" },
+  local: { label: v.chart.local, color: "var(--primary)" },
 } satisfies ChartConfig
 
 function dayTick(day: string) {

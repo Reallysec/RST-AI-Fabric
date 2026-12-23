@@ -53,6 +53,7 @@ import { t } from "@/lib/strings"
 
 import {
   argsToText,
+  isPooling,
   kvOffloadGiB,
   kvOffloadSupported,
   perfPreset,
@@ -66,9 +67,12 @@ import {
   modelSourceSupported,
   parseArgs,
   parseLabels,
+  toolParser,
+  TOOL_PARSERS,
   withKvOffload,
   withPerfPreset,
   withSpeculative,
+  withToolParser,
   withModelSource,
   type ModelSource,
 } from "./deployment-args"
@@ -630,6 +634,12 @@ export function DeploymentFormSheet({
     value,
     label: t.deployments.form.specModes[value],
   }))
+  const toolCalls = toolParser(form.engine, form.argsText)
+  const toolParsers = isPooling(form.argsText) ? undefined : TOOL_PARSERS[form.engine]
+  const toolOptions = ["", ...(toolParsers ?? []), ...(toolCalls && !toolParsers?.includes(toolCalls) ? [toolCalls] : [])].map((value) => ({
+    value,
+    label: value || t.deployments.form.toolCallsOff,
+  }))
   const preset = perfPreset(form.engine, form.argsText)
   const presetOptions = (["default", "latency", "throughput", ...(preset === "custom" ? ["custom" as const] : [])] as const).map((value) => ({
     value,
@@ -891,6 +901,20 @@ export function DeploymentFormSheet({
                     aria-invalid={errors.model ? true : undefined}
                   />
                   {errors.model ? <FieldError>{errors.model}</FieldError> : null}
+                  {toolParsers && form.model.trim() && !toolCalls ? (
+                    <div className="text-muted-foreground flex items-center gap-2 text-xs" data-testid="dep-tools-off">
+                      {t.deployments.form.toolCallsOffHint}
+                      {advancedOpen ? null : (
+                        <button
+                          type="button"
+                          className="text-foreground underline underline-offset-2"
+                          onClick={() => setAdvancedOpen(true)}
+                        >
+                          {t.deployments.form.toolCallsSet}
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
                 </Field>
               </div>
 
@@ -967,13 +991,40 @@ export function DeploymentFormSheet({
 
                 {form.engine === "custom" ? null : argsField}
 
+                {toolParsers ? (
+                  <Field className="gap-2 sm:max-w-56">
+                    <FieldLabel htmlFor="dep-tools">{t.deployments.form.toolCalls}</FieldLabel>
+                    <Select
+                      value={toolCalls}
+                      items={toolOptions}
+                      onValueChange={(v) => set("argsText", withToolParser(form.engine, form.argsText, String(v ?? "")))}
+                    >
+                      <SelectTrigger id="dep-tools" size="sm" className="w-full" data-testid="dep-tools">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {toolOptions.map((o) => (
+                          <SelectItem key={o.value} value={o.value}>
+                            {o.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                ) : null}
+
                 {kvOffloadSupported(form.engine) && !node?.info?.cluster ? (
                   <div className="sm:max-w-56">
                     <LimitField
                       id="dep-kv-offload"
                       label={t.deployments.form.kvOffload}
                       value={kvOffloadGiB(form.engine, form.argsText)}
-                      max={node?.info?.mem_total_mib ? Math.floor(node.info.mem_total_mib / 1024) : undefined}
+                      // vLLM keeps it in /dev/shm, which is half the host's memory; more and the engine does not start.
+                      max={
+                        node?.info?.mem_total_mib
+                          ? Math.max(Math.floor(node.info.mem_total_mib / (form.engine === "vllm" ? 2048 : 1024)), kvOffloadGiB(form.engine, editing?.args ? argsToText(editing.args) : ""))
+                          : undefined
+                      }
                       zeroLabel={t.deployments.form.kvOffloadOff}
                       unit="GiB"
                       onChange={(v) => set("argsText", withKvOffload(form.engine, form.argsText, v))}

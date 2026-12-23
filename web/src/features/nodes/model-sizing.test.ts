@@ -46,7 +46,7 @@ describe("other engines", () => {
       const r = sizeModel([GB24], qwen, engine)
       return r.fits ? r.args : null
     }
-    expect(args("sglang")).toEqual(["--tp-size", "1", "--context-length", "32768"])
+    expect(args("sglang")).toEqual(["--tp-size", "1", "--context-length", "32768", "--tool-call-parser", "qwen"])
     expect(args("trtllm")).toEqual(["--tensor_parallel_size", "1", "--max_seq_len", "32768"])
   })
 
@@ -65,7 +65,7 @@ describe("sizeModel", () => {
       fits: true,
       tp: 1,
       maxModelLen: 32768,
-      args: ["--tensor-parallel-size", "1", "--max-model-len", "32768", "--gpu-memory-utilization", "0.9"],
+      args: ["--tensor-parallel-size", "1", "--max-model-len", "32768", "--gpu-memory-utilization", "0.9", "--enable-auto-tool-choice", "--tool-call-parser", "hermes"],
     })
   })
 

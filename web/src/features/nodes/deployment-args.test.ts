@@ -9,11 +9,14 @@ import {
   modelSource,
   parseLabels,
   perfPreset,
+  sglangToolArgs,
   speculative,
+  toolParser,
   withKvOffload,
   withModelSource,
   withPerfPreset,
   withSpeculative,
+  withToolParser,
 } from "./deployment-args"
 
 describe("KV cache in host memory", () => {
@@ -104,6 +107,27 @@ describe("speculative decoding", () => {
     expect(speculative("sglang", "--speculative-algorithm EAGLE --speculative-draft-model-path x").mode).toBe("other")
     expect(withSpeculative("sglang", eagle, "off")).toBe("--context-length 8192")
     expect(withSpeculative("trtllm", "--max_seq_len 8192", "ngram")).toBe("--max_seq_len 8192")
+  })
+})
+
+describe("tool calling", () => {
+  it("needs both of vLLM's flags", () => {
+    const on = withToolParser("vllm", "--max-model-len 8192", "hermes")
+    expect(on).toBe("--max-model-len 8192\n--enable-auto-tool-choice\n--tool-call-parser hermes")
+    expect(toolParser("vllm", on)).toBe("hermes")
+    expect(toolParser("vllm", "--tool-call-parser hermes")).toBe("")
+    expect(withToolParser("vllm", on, "")).toBe("--max-model-len 8192")
+    expect(withToolParser("vllm", "--tool-call-parser=x --enforce-eager", "openai")).toBe(
+      "--enforce-eager\n--enable-auto-tool-choice\n--tool-call-parser openai"
+    )
+  })
+
+  it("uses SGLang's names and leaves other engines alone", () => {
+    expect(sglangToolArgs(["--enable-auto-tool-choice", "--tool-call-parser", "qwen3_xml"])).toEqual(["--tool-call-parser", "qwen3_coder"])
+    expect(sglangToolArgs(["--runner", "pooling"])).toEqual([])
+    expect(sglangToolArgs(["--tool-call-parser", "llama3_json"])).toEqual(["--tool-call-parser", "llama3"])
+    expect(toolParser("sglang", withToolParser("sglang", "", "qwen"))).toBe("qwen")
+    expect(withToolParser("trtllm", "--max_seq_len 8192", "hermes")).toBe("--max_seq_len 8192")
   })
 })
 

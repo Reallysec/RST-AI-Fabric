@@ -40,7 +40,7 @@
 curl -fsSL https://raw.githubusercontent.com/Reallysec/RST-AI-Fabric/main/deploy/get.sh | sudo bash
 ```
 
-脚本会按 CPU 架构下载最新的离线安装包，校验发布签名，解压到 `/opt/rst-ai-fabric/`，再运行包里的 `install.sh`。要装指定版本，设置 `RST_FABRIC_VERSION=1.3.0`。初始管理员密码在日志里：`cd /opt/rst-ai-fabric/rst-ai-fabric-*/ && docker compose logs rst-ai-fabric | grep password`。
+脚本会按 CPU 架构下载最新的离线安装包，校验发布签名，解压到 `/opt/rst-ai-fabric/`，再运行包里的 `install.sh`。要装指定版本，把变量写在 `sudo` 后面：`... | sudo RST_FABRIC_VERSION=1.3.0 bash`（事先 export 的变量经过 `sudo` 会被清掉）。初始管理员密码在日志里：`cd /opt/rst-ai-fabric/rst-ai-fabric-*/ && docker compose logs rst-ai-fabric | grep password`。
 
 服务器不能上网，或访问不了 GitHub 时，手动下载安装包后安装：
 
