@@ -30,12 +30,17 @@ type uploadInfo struct {
 	Size       int64     `json:"size"`
 	UploadedAt time.Time `json:"uploaded_at"`
 	UploadedBy string    `json:"uploaded_by"`
+	// Notes are the release notes from the package, for the versions after
+	// the running one. Kept in the spool file; the console gets Versions.
+	Notes    []release.VersionNotes `json:"release_notes,omitempty"`
+	Versions []release.NotesView    `json:"versions,omitempty"`
 }
 
 // upgradeState backs the one-click upgrade endpoints.
 type upgradeState struct {
 	uploadMu sync.Mutex // one upload at a time
 	startMu  sync.Mutex // serializes start requests
+	history  sync.Mutex // guards the stored upgrade history
 }
 
 type upgradeResponse struct {
@@ -108,7 +113,15 @@ func (s *Server) upgradeSnapshot() (upgradeResponse, *upgrade.Status) {
 func (s *Server) getUpgrade(w http.ResponseWriter, r *http.Request) {
 	resp, _ := s.upgradeSnapshot()
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, http.StatusOK, resp)
+	writeUpgrade(w, http.StatusOK, resp)
+}
+
+// writeUpgrade answers with the notes of an uploaded package in the caller's language.
+func writeUpgrade(w http.ResponseWriter, status int, resp upgradeResponse) {
+	if u := resp.Upload; u != nil {
+		u.Versions, u.Notes = release.NotesViews(release.NotesBetween(u.Notes, resp.Current, u.Version), isEnglish(w)), nil
+	}
+	writeJSON(w, status, resp)
 }
 
 // upgradeReady checks the preconditions shared by upload and start.
@@ -199,7 +212,11 @@ func (s *Server) startUpgrade(w http.ResponseWriter, r *http.Request) {
 		ID: upgrade.NewID(), Source: in.Source, Version: in.Version,
 		RequestedBy: u.Username, RequestedAt: time.Now().UTC(),
 	}
+	// Recorded first, so that the record is in the database backup and
+	// survives a rollback.
+	s.recordUpgradeStart(r.Context(), req, resp)
 	if err := s.UpgradeDir.WriteRequest(req); err != nil {
+		s.dropUpgradeRecord(r.Context(), req.ID)
 		internalError(w, err)
 		return
 	}
@@ -207,7 +224,7 @@ func (s *Server) startUpgrade(w http.ResponseWriter, r *http.Request) {
 		"id": req.ID, "source": req.Source, "from": s.System.Version, "to": req.Version,
 	})
 	out, _ := s.upgradeSnapshot()
-	writeJSON(w, http.StatusAccepted, out)
+	writeUpgrade(w, http.StatusAccepted, out)
 }
 
 // uploadUpgradePackage: POST /api/system/upgrade/package, multipart with
@@ -314,14 +331,15 @@ func (s *Server) uploadUpgradePackage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u := currentUser(r)
-	meta, _ := json.Marshal(uploadInfo{Version: info.Version, Arch: info.Arch, Size: size, UploadedAt: time.Now().UTC(), UploadedBy: u.Username})
+	meta, _ := json.Marshal(uploadInfo{Version: info.Version, Arch: info.Arch, Size: size, UploadedAt: time.Now().UTC(), UploadedBy: u.Username,
+		Notes: release.NotesBetween(info.Notes, s.System.Version, info.Version)})
 	if err := upgrade.WriteFileAtomic(d.Path(upgrade.UploadInfo), meta, 0o600); err != nil {
 		internalError(w, err)
 		return
 	}
 	s.audit(r, "system.upgrade_upload", "system", "upgrade", map[string]any{"version": info.Version, "size": size})
 	out, _ := s.upgradeSnapshot()
-	writeJSON(w, http.StatusOK, out)
+	writeUpgrade(w, http.StatusOK, out)
 }
 
 // deleteUpgradePackage: DELETE /api/system/upgrade/package.
@@ -342,16 +360,19 @@ func (s *Server) deleteUpgradePackage(w http.ResponseWriter, r *http.Request) {
 }
 
 // RunUpgradeAudit records each finished upgrade job in the audit log once
-// (the updater has no database access). Typically the new version audits
-// its own upgrade right after starting.
+// (the updater has no database access) and keeps the upgrade history
+// current. Typically the new version audits its own upgrade right after
+// starting.
 func (s *Server) RunUpgradeAudit(ctx context.Context, interval time.Duration) {
-	if s.UpgradeDir == "" {
-		return
-	}
 	t := time.NewTicker(interval)
 	defer t.Stop()
 	for {
-		s.auditUpgradeResult(ctx)
+		if s.UpgradeDir != "" {
+			s.auditUpgradeResult(ctx)
+		}
+		if _, err := s.syncUpgradeHistory(ctx); err != nil && ctx.Err() == nil {
+			slog.Warn("upgrade history", "err", err)
+		}
 		select {
 		case <-ctx.Done():
 			return

@@ -11,10 +11,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Reallysec/RST-AI-Fabric/releases"><img src="https://img.shields.io/github/v/release/Reallysec/RST-AI-Fabric?label=release&color=18181b" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/API-OpenAI_%7C_Anthropic-18181b" alt="OpenAI and Anthropic compatible">
   <img src="https://img.shields.io/badge/deploy-Docker-2496ED?logo=docker&logoColor=white" alt="Deploy with Docker">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-52525b" alt="AGPL-3.0"></a>
   <img src="https://img.shields.io/badge/arch-amd64_%7C_arm64-52525b" alt="amd64 and arm64">
+  <a href="https://reallysec.com/en/docs/rst-ai-fabric"><img src="https://img.shields.io/badge/docs-reallysec.com-343741" alt="Documentation"></a>
 </p>
 
 <p align="center">
@@ -91,6 +93,25 @@ Features marked † are part of the Enterprise Edition; everything else is open 
     <td colspan="2"><img src=".github/assets/node.en.png" alt="GPU node detail"></td>
   </tr>
 </table>
+
+## Enterprise edition
+
+For organisations that bill teams for usage, sign in through a company directory, or need high availability:
+
+| | Community | Enterprise |
+|---|:---:|:---:|
+| Every feature above without a † | ✅ | ✅ |
+| **Prepaid projects**: balance, recharges and statements | — | ✅ |
+| **LDAP / Active Directory** and **Feishu** sign-in | — | ✅ |
+| **Prompt-injection detection** and an external moderation service | — | ✅ |
+| **Auditor role** and audit log forwarding to syslog / SIEM | — | ✅ |
+| **Active/standby high availability** with automatic failover | — | ✅ |
+| **Your own** product name, logo and colours | — | ✅ |
+| License | AGPL-3.0 | Commercial, no AGPL obligations |
+
+The official package already contains the enterprise modules, locked. An administrator unlocks them on the **License** page: no reinstall, no data migration. [Start a 14-day trial](https://reallysec.com/en/trial?product=rst-ai-fabric) · [Compare the editions](EDITIONS.md)
+
+**Our commitment:** a feature that is already open source does not move to Enterprise, and Community Edition gets no limit on nodes, users or calls. [Full text](EDITIONS.md#our-commitment)
 
 ## Architecture and data boundary
 

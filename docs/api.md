@@ -210,8 +210,12 @@ type HaInfo = { name: string; active_since: string;   // 主用网关
 
 在线更新（admin，详见 openapi.yaml 与部署手册第 10 节）：
 
-- `GET /api/system/update` → `{ enabled, current, latest?, update_available, notes, published_at?, download_url?, min_upgrade_from?, direct_upgrade, checked_at?, error?, error_code? }`，只读缓存，不发起网络请求
+- `GET /api/system/update` → `{ enabled, current, latest?, update_available, notes, versions?, published_at?, download_url?, min_upgrade_from?, direct_upgrade, checked_at?, error?, error_code? }`，只读缓存，不发起网络请求
 - `POST /api/system/update/check` → 同上，立即检查（30 秒限流，429 `rate_limited`；`RST_FABRIC_UPDATE_URL` 为空时 409 `update_check_disabled`），记审计 `system.update_check`
+- `GET /api/system/upgrade/history` → `{ items, recent, notice }`：最近三次升级及其间每个版本的更新说明；没有升级记录时 `items` 为空，`recent` 是当前及之前共三个版本的说明；`notice` 是升级后尚未确认的提示
+- `POST /api/system/upgrade/history/ack` `{ version }` → 204，确认提示，对所有管理员生效
+
+`versions` 中每个版本为 `{ version, attention?, notes }`，纯文本，`attention` 是“升级前请注意”的内容。
 
 ## License
 

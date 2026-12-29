@@ -6,6 +6,7 @@ import { RefreshCwIcon, UploadIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
+import { ReleaseNotesList, UpgradeAttention } from "@/components/release-notes"
 import { RegionError } from "@/components/region-error"
 import { Badge } from "@/components/reui/badge"
 import { ee } from "@/ee-registry"
@@ -148,6 +149,10 @@ function OnlineCheck() {
 export function UpgradeCard() {
   const queryClient = useQueryClient()
   const status = useUpgradeStatus(true)
+  const update = useQuery({ queryKey: queryKeys.update, queryFn: api.system.update })
+  // A finished upgrade is in the history below; its steps stay only on the page that watched it.
+  const [watched, setWatched] = useState(false)
+  if (!watched && upgradeActive(status.data)) setWatched(true)
   const discard = useMutation({
     mutationFn: api.system.deleteUpgradePackage,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.upgrade }),
@@ -172,6 +177,8 @@ export function UpgradeCard() {
   }
   const ready = canStartUpgrade(s)
   const active = upgradeActive(s)
+  const onlineNotes = update.data?.latest === s.online?.version ? update.data?.versions : undefined
+  const showProgress = active || (!!s.job && (watched || s.job.state === "rollback_failed"))
   return (
     <SettingsCard title={t.upgrade.cardTitle}>
       <SettingRow
@@ -192,36 +199,62 @@ export function UpgradeCard() {
       >
         <div className="flex @md/field-group:justify-end">
           {s.online ? (
-            <StartUpgradeButton source="online" version={s.online.version} size="sm" disabled={!ready || !s.online.direct} />
+            <StartUpgradeButton
+              source="online"
+              from={s.current}
+              version={s.online.version}
+              notes={onlineNotes}
+              size="sm"
+              disabled={!ready || !s.online.direct}
+            />
           ) : (
             <OnlineCheck />
           )}
         </div>
       </SettingRow>
-      <SettingRow title={t.upgrade.offline} stacked last={!s.job && !s.pending}>
-        {s.upload ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm font-medium">
-              {t.upgrade.uploaded(s.upload.version, formatMiB(s.upload.size / (1 << 20)))}
-            </span>
-            <StartUpgradeButton source="offline" version={s.upload.version} size="sm" disabled={!ready} />
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={active || discard.isPending}
-              onClick={() => discard.mutate()}
-              aria-label={`${t.upgrade.discard} ${s.upload.version}`}
-              data-testid="upgrade-discard"
-            >
-              {t.upgrade.discard}
-            </Button>
+      {s.online ? (
+        <SettingRow title={t.update.notes} stacked>
+          <div className="flex flex-col gap-4">
+              <UpgradeAttention versions={onlineNotes} />
+              <ReleaseNotesList versions={onlineNotes} className="max-h-96" />
+            </div>
+          </SettingRow>
+        ) : null}
+        <SettingRow title={t.upgrade.offline} stacked last={!showProgress}>
+          {s.upload ? (
+            <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm font-medium">
+                {t.upgrade.uploaded(s.upload.version, formatMiB(s.upload.size / (1 << 20)))}
+              </span>
+              <StartUpgradeButton
+                source="offline"
+                from={s.current}
+                version={s.upload.version}
+                notes={s.upload.versions}
+                size="sm"
+                disabled={!ready}
+              />
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={active || discard.isPending}
+                onClick={() => discard.mutate()}
+                aria-label={`${t.upgrade.discard} ${s.upload.version}`}
+                data-testid="upgrade-discard"
+              >
+                {t.upgrade.discard}
+              </Button>
+            </div>
+            <UpgradeAttention versions={s.upload.versions} />
+            <ReleaseNotesList versions={s.upload.versions} className="max-h-96" />
           </div>
         ) : (
           <OfflineUpload disabled={!ready} />
         )}
       </SettingRow>
-      {s.job || s.pending ? (
-        <SettingRow title={active ? t.upgrade.progress : t.upgrade.last} stacked last>
+      {showProgress ? (
+        <SettingRow title={t.upgrade.progress} stacked last>
           <UpgradeProgress status={s} restarting={status.isError} />
         </SettingRow>
       ) : null}

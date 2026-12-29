@@ -7,6 +7,7 @@
 import { CheckIcon, MinusIcon, RotateCwIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 
+import { UpgradeAttention } from "@/components/release-notes"
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert"
 import { Badge } from "@/components/reui/badge"
 import {
@@ -30,21 +31,25 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
-import { pageIsStale, useStartUpgrade } from "@/hooks/use-upgrade"
-import type { UpgradeJob, UpgradeStatus } from "@/lib/api"
+import { pageIsStale, STATE_VARIANT, useStartUpgrade } from "@/hooks/use-upgrade"
+import type { ReleaseNotes, UpgradeJob, UpgradeStatus } from "@/lib/api"
 import { formatDateTime } from "@/lib/format"
 import { t } from "@/lib/strings"
 import { cn } from "@/lib/utils"
 
-/** "升级到 x" with a confirmation dialog. */
+/** "升级到 x" with a confirmation dialog that repeats what to read first. */
 export function StartUpgradeButton({
   source,
+  from,
   version,
+  notes,
   disabled,
   size = "default",
 }: {
   source: "online" | "offline"
+  from: string
   version: string
+  notes?: ReleaseNotes[]
   disabled?: boolean
   size?: "default" | "sm"
 }) {
@@ -58,9 +63,10 @@ export function StartUpgradeButton({
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t.upgrade.confirmTitle(version)}</AlertDialogTitle>
+            <AlertDialogTitle>{t.upgrade.confirmTitle(from, version)}</AlertDialogTitle>
             <AlertDialogDescription>{t.upgrade.confirmDescription}</AlertDialogDescription>
           </AlertDialogHeader>
+          <UpgradeAttention versions={notes} className="max-h-60 overflow-y-auto" />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={start.isPending}>{t.common.cancel}</AlertDialogCancel>
             <AlertDialogAction disabled={start.isPending} onClick={() => start.mutate({ source, version })}>
@@ -73,15 +79,6 @@ export function StartUpgradeButton({
     </>
   )
 }
-
-const STATE_VARIANT = {
-  running: "info-light",
-  succeeded: "success-light",
-  failed: "destructive-light",
-  rolled_back: "warning-light",
-  rollback_failed: "destructive-light",
-  interrupted: "warning-light",
-} as const
 
 function StepIndicator({ state }: { state: UpgradeJob["steps"][number]["state"] }) {
   return (

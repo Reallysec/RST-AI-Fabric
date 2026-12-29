@@ -40,6 +40,7 @@ import { SafetySections } from "./safety-section"
 import { SettingRow, SettingsCard } from "./settings-parts"
 import { CostForm, MailForm, SecurityForm } from "./system-forms"
 import { UpgradeCard } from "./upgrade-card"
+import { UpgradeHistoryCard } from "./upgrade-history-card"
 
 type TabKey = keyof typeof t.settings.tabs
 
@@ -242,6 +243,7 @@ function SystemTab() {
       <CostForm />
       {ee.ha ? <ee.ha.HaCard /> : null}
       <UpgradeCard />
+      <UpgradeHistoryCard />
     </div>
   )
 }

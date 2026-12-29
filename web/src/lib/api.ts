@@ -599,6 +599,15 @@ export type UpdateErrorCode =
   | "dev_build"
   | "bad_url"
 
+/** Release notes of one version in the request language, plain text. */
+export type ReleaseNotes = {
+  version: string
+  /** What to read before upgrading. */
+  attention?: string
+  /** Empty when the notes are not available. */
+  notes: string
+}
+
 /** GET /api/system/update (admins). */
 export type UpdateStatus = {
   /** False when RST_FABRIC_UPDATE_URL is empty: no online checks at all. */
@@ -608,6 +617,8 @@ export type UpdateStatus = {
   update_available: boolean
   /** Release notes in the request language. */
   notes: string
+  /** Every version after the current one, newest first. */
+  versions?: ReleaseNotes[]
   published_at?: string
   /** Offline package for this server's architecture. */
   download_url?: string
@@ -647,8 +658,32 @@ export type UpgradeStatus = {
   pending: boolean
   updater: { available: boolean; version: string; heartbeat_at: string } | null
   online: { version: string; direct: boolean } | null
-  upload: { version: string; arch: string; size: number; uploaded_at: string; uploaded_by: string } | null
+  upload: { version: string; arch: string; size: number; uploaded_at: string; uploaded_by: string; versions?: ReleaseNotes[] } | null
   job: UpgradeJob | null
+}
+
+/** GET /api/system/upgrade/history (admins). */
+export type UpgradeHistory = {
+  /** The last three upgrades, newest first. */
+  items: {
+    id: string
+    from: string
+    to: string
+    state: UpgradeJobState
+    /** manual: docker compose or Helm. */
+    source: "online" | "offline" | "manual"
+    requested_by: string
+    started_at: string
+    finished_at: string | null
+    error: string
+    /** Version running after the upgrade had ended. */
+    running: string
+    versions: ReleaseNotes[]
+  }[]
+  /** This version and the two before it, while there are no upgrades. */
+  recent: ReleaseNotes[]
+  /** Set until an administrator confirms it. */
+  notice: { from: string; to: string; versions: ReleaseNotes[] } | null
 }
 
 /** Multipart upload with progress (fetch cannot report upload progress). */
@@ -1916,6 +1951,8 @@ export const api = {
     upgrade: () => request<UpgradeStatus>("GET", "/system/upgrade"),
     startUpgrade: (source: "online" | "offline", version: string) =>
       request<UpgradeStatus>("POST", "/system/upgrade", { source, version }),
+    upgradeHistory: () => request<UpgradeHistory>("GET", "/system/upgrade/history"),
+    ackUpgrade: (version: string) => request<void>("POST", "/system/upgrade/history/ack", { version }),
     uploadUpgradePackage,
     deleteUpgradePackage: () => request<void>("DELETE", "/system/upgrade/package"),
   },
@@ -1988,6 +2025,7 @@ export const queryKeys = {
   system: ["system"] as const,
   update: ["system", "update"] as const,
   upgrade: ["system", "upgrade"] as const,
+  upgradeHistory: ["system", "upgrade", "history"] as const,
   branding: ["branding"] as const,
   contentSafety: ["content-safety"] as const,
   ssoInfo: ["sso", "info"] as const,

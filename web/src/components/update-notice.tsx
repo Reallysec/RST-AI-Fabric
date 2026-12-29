@@ -9,6 +9,7 @@ import { ArrowUpCircleIcon, DownloadIcon, RefreshCwIcon } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { ReleaseNotesList, UpgradeAttention } from "@/components/release-notes"
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/reui/alert"
 import { Badge } from "@/components/reui/badge"
 import { Button } from "@/components/ui/button"
@@ -169,16 +170,14 @@ function UpdateBody({ data, upgrade }: { data: UpdateStatus; upgrade?: UpgradeSt
               <AlertDescription>{t.update.minUpgrade(data.min_upgrade_from)}</AlertDescription>
             </Alert>
           ) : null}
+          <UpgradeAttention versions={data.versions} />
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-medium">{t.update.notes}</h3>
-            {/* Plain text on purpose: notes come from the (signed) manifest, never rendered as HTML. */}
-            <div className="bg-muted/50 text-muted-foreground max-h-80 overflow-y-auto rounded-md p-3 text-sm whitespace-pre-wrap">
-              {data.notes || t.update.noNotes}
-            </div>
+            <ReleaseNotesList versions={data.versions} className="max-h-96" />
           </section>
           {oneClick && data.latest ? (
             <section className="flex flex-col gap-2">
-              <StartUpgradeButton source="online" version={data.latest} />
+              <StartUpgradeButton source="online" from={data.current} version={data.latest} notes={data.versions} />
             </section>
           ) : null}
           {data.download_url ? (

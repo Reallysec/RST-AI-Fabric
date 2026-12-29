@@ -37,14 +37,17 @@ const (
 // Manifest is latest.json: the newest release and where to get it. It is
 // only trustworthy after VerifyManifest succeeded.
 type Manifest struct {
-	Schema         int        `json:"schema"`
-	Product        string     `json:"product"`
-	Version        string     `json:"version"`
-	PublishedAt    time.Time  `json:"published_at"`
-	NotesZh        string     `json:"notes_zh"`
-	NotesEn        string     `json:"notes_en"`
-	MinUpgradeFrom string     `json:"min_upgrade_from,omitempty"`
-	Packages       []Artifact `json:"packages"`
+	Schema      int       `json:"schema"`
+	Product     string    `json:"product"`
+	Version     string    `json:"version"`
+	PublishedAt time.Time `json:"published_at"`
+	NotesZh     string    `json:"notes_zh"`
+	NotesEn     string    `json:"notes_en"`
+	// ReleaseNotes are the notes of this and earlier versions, newest first.
+	// Gateways up to 1.4.0 ignore them and show NotesZh / NotesEn.
+	ReleaseNotes   []VersionNotes `json:"release_notes,omitempty"`
+	MinUpgradeFrom string         `json:"min_upgrade_from,omitempty"`
+	Packages       []Artifact     `json:"packages"`
 }
 
 // Artifact is one downloadable file of a release. URL may be relative to
@@ -205,6 +208,12 @@ func (m *Manifest) Notes(english bool) string {
 		return m.NotesEn
 	}
 	return m.NotesZh
+}
+
+// NotesSince returns the notes of every version after current, newest first.
+func (m *Manifest) NotesSince(current string) []VersionNotes {
+	all := append([]VersionNotes{{Version: m.Version, NotesZh: m.NotesZh, NotesEn: m.NotesEn}}, m.ReleaseNotes...)
+	return NotesBetween(all, current, m.Version)
 }
 
 // DirectUpgrade reports whether current may upgrade straight to m.Version.

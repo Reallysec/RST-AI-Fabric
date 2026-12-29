@@ -908,6 +908,74 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
+  /api/system/upgrade/history:
+    get:
+      tags: [Settings]
+      summary: List recent upgrades
+      description: >-
+        Requires role admin. The last three upgrades with the release notes of every version they
+        included, whatever way they were done. Works offline: the notes are part of the server.
+      operationId: getUpgradeHistory
+      responses:
+        '200':
+          description: Upgrade history.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, recent, notice]
+                properties:
+                  items:
+                    type: array
+                    description: Newest first.
+                    items:
+                      type: object
+                      required: [id, from, to, state, source, requested_by, started_at, finished_at, error, running, versions]
+                      properties:
+                        id: {type: string}
+                        from: {type: string}
+                        to: {type: string}
+                        state: {type: string, enum: [running, succeeded, failed, rolled_back, rollback_failed, interrupted]}
+                        source: {type: string, enum: [online, offline, manual], description: '`manual`: done with docker compose or Helm.'}
+                        requested_by: {type: string, description: Empty for `manual`.}
+                        started_at: {type: string, format: date-time, description: 'For `manual`: first start of the new version.'}
+                        finished_at: {type: [string, 'null'], format: date-time}
+                        error: {type: string}
+                        running: {type: string, description: Version running after the upgrade had ended.}
+                        versions: {type: array, items: {$ref: '#/components/schemas/ReleaseNotes'}}
+                  recent:
+                    type: array
+                    description: This version and the two before it, while there are no upgrades to list.
+                    items: {$ref: '#/components/schemas/ReleaseNotes'}
+                  notice:
+                    type: [object, 'null']
+                    description: What changed, until an administrator confirms it.
+                    properties:
+                      from: {type: string}
+                      to: {type: string}
+                      versions: {type: array, items: {$ref: '#/components/schemas/ReleaseNotes'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /api/system/upgrade/history/ack:
+    post:
+      tags: [Settings]
+      summary: Confirm the notice about an upgrade
+      description: Requires role admin. Ends the notice for every administrator. Ignored when `version` is not the running one.
+      operationId: ackUpgrade
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version: {type: string, examples: ['1.4.1']}
+      responses:
+        '204': {description: Confirmed.}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /api/system/upgrade/package:
     post:
       tags: [Settings]
@@ -6427,6 +6495,10 @@ components:
         latest: {type: string, description: Version in the last verified manifest.}
         update_available: {type: boolean}
         notes: {type: string, description: Release notes in the request language (falls back to the other language).}
+        versions:
+          type: array
+          description: Notes of every version after `current`, newest first. Absent when there is no update.
+          items: {$ref: '#/components/schemas/ReleaseNotes'}
         published_at: {type: string, format: date-time}
         download_url: {type: string, format: uri, description: Offline package for this server's OS/architecture.}
         min_upgrade_from: {type: string, description: Oldest version that may upgrade directly.}
@@ -6434,6 +6506,14 @@ components:
         checked_at: {type: string, format: date-time, description: Time of the last check attempt.}
         error: {type: string, description: Last check failure (technical detail, English).}
         error_code: {type: string, enum: [no_keys, signature_invalid, manifest_invalid, fetch_failed, dev_build, bad_url]}
+    ReleaseNotes:
+      type: object
+      description: Release notes of one version in the request language (falls back to the other language). Plain text.
+      required: [version, notes]
+      properties:
+        version: {type: string}
+        attention: {type: string, description: What to read before upgrading.}
+        notes: {type: string, description: Empty when the notes are not available.}
     UpgradeStatus:
       type: object
       required: [configured, current, pending]
@@ -6464,6 +6544,10 @@ components:
             size: {type: integer, format: int64}
             uploaded_at: {type: string, format: date-time}
             uploaded_by: {type: string}
+            versions:
+              type: array
+              description: Notes of every version after `current` up to the package, newest first.
+              items: {$ref: '#/components/schemas/ReleaseNotes'}
         job:
           oneOf:
             - {$ref: '#/components/schemas/UpgradeJob'}

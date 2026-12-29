@@ -20,6 +20,8 @@ import (
 type updateResponse struct {
 	release.Status
 	Notes string `json:"notes"`
+	// Versions are the notes of every version after the current one, newest first.
+	Versions []release.NotesView `json:"versions,omitempty"`
 }
 
 func (s *Server) updateStatus(w http.ResponseWriter, st release.Status) updateResponse {
@@ -29,6 +31,9 @@ func (s *Server) updateStatus(w http.ResponseWriter, st release.Status) updateRe
 	resp := updateResponse{Status: st}
 	if st.Manifest != nil {
 		resp.Notes = st.Manifest.Notes(isEnglish(w))
+		if st.UpdateAvailable {
+			resp.Versions = release.NotesViews(st.Manifest.NotesSince(st.Current), isEnglish(w))
+		}
 	}
 	return resp
 }

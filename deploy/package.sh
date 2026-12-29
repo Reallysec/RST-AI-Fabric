@@ -32,6 +32,7 @@ cp deploy/rst-ai-fabric-updater.service "$OUT/upgrade-helper/"
 cp docs/deploy-guide.md LICENSE NOTICE THIRD-PARTY-NOTICES.md "$OUT/"
 cp -r deploy/prometheus deploy/grafana "$OUT/monitoring/"
 cp -r deploy/helm "$OUT/"
+mkdir -p "$OUT/release-notes" && cp docs/releases/*.md "$OUT/release-notes/"
 for c in "$OUT"/helm/*/Chart.yaml; do sed "s/^appVersion:.*/appVersion: \"$VERSION\"/" "$c" > "$c.new" && mv "$c.new" "$c"; done
 
 # Modes are set here, because a checkout on Windows has none.

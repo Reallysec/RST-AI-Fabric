@@ -26,12 +26,17 @@ type PackageInfo struct {
 	// MinUpgradeFrom is the oldest version that may upgrade to this package
 	// directly ("" = any; packages before 1.2.8 do not carry it).
 	MinUpgradeFrom string `json:"min_upgrade_from,omitempty"`
+	// Notes are the release notes in the package, newest first (none before 1.4.1).
+	Notes []release.VersionNotes `json:"-"`
 }
 
 // MinUpgradeFile is the package file holding MinUpgradeFrom, written by
 // deploy/package.sh from RST_RELEASE_MIN_UPGRADE_FROM and covered by the
 // package signature like every other file in it.
 const MinUpgradeFile = "min-upgrade-from"
+
+// NotesDir is the package directory holding docs/releases/*.md.
+const NotesDir = "release-notes"
 
 var packageDirRE = regexp.MustCompile(`^rst-ai-fabric-(.+)-linux-([a-z0-9]+)$`)
 
@@ -87,6 +92,7 @@ func ScanPackage(path string, images io.Writer) (PackageInfo, error) {
 	tr := tar.NewReader(gz)
 	var top, envVersion string
 	haveImages := false
+	notes := release.NotesSet{}
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -101,6 +107,14 @@ func ScanPackage(path string, images io.Writer) (PackageInfo, error) {
 			top = dir
 		} else if dir != top {
 			return info, fmt.Errorf("%w: more than one top directory", ErrNotPackage)
+		}
+		if file, ok := strings.CutPrefix(rest, NotesDir+"/"); ok && h.Typeflag == tar.TypeReg && len(notes) < 1000 {
+			b, err := io.ReadAll(io.LimitReader(tr, release.MaxNotesFile+1))
+			if err != nil {
+				return info, err
+			}
+			notes.Add(file, b)
+			continue
 		}
 		switch rest {
 		case ".env.example":
@@ -132,7 +146,7 @@ func ScanPackage(path string, images io.Writer) (PackageInfo, error) {
 	if m == nil || !ValidVersion(m[1]) {
 		return info, fmt.Errorf("%w: unexpected top directory %q", ErrNotPackage, top)
 	}
-	info.Version, info.Arch = m[1], m[2]
+	info.Version, info.Arch, info.Notes = m[1], m[2], notes.List()
 	if envVersion != info.Version {
 		return info, fmt.Errorf("%w: .env.example version %q does not match %q", ErrNotPackage, envVersion, info.Version)
 	}

@@ -8,6 +8,16 @@ import { toast } from "sonner"
 import { api, ApiError, queryKeys, type UpgradeStatus } from "@/lib/api"
 import { t } from "@/lib/strings"
 
+/** Badge colors of the job states. */
+export const STATE_VARIANT = {
+  running: "info-light",
+  succeeded: "success-light",
+  failed: "destructive-light",
+  rolled_back: "warning-light",
+  rollback_failed: "destructive-light",
+  interrupted: "warning-light",
+} as const
+
 /** Server version when this page first saw the upgrade status. */
 let pageVersion: string | undefined
 
@@ -35,6 +45,18 @@ export function useUpgradeStatus(enabled: boolean) {
   return query
 }
 
+/** The last upgrades and the notice about one nobody has confirmed (admins). */
+export function useUpgradeHistory(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.upgradeHistory,
+    queryFn: api.system.upgradeHistory,
+    enabled,
+    staleTime: 60_000,
+    // The helper reports the result a few seconds after the new version started.
+    refetchInterval: (query) => (query.state.data?.items[0]?.state === "running" ? 5000 : false),
+  })
+}
+
 /** Whether the start button may be offered. */
 export function canStartUpgrade(s: UpgradeStatus | undefined) {
   return !!s && s.configured && !!s.updater?.available && !upgradeActive(s)
@@ -47,6 +69,7 @@ export function useStartUpgrade(onStarted?: () => void) {
       api.system.startUpgrade(source, version),
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.upgrade, data)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.upgradeHistory })
       toast.success(t.upgrade.started)
       onStarted?.()
     },

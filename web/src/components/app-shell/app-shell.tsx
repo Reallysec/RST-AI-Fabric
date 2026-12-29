@@ -14,6 +14,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
+import { UpdatedDialog } from "@/components/updated-dialog"
 import { ee } from "@/ee-registry"
 import { t } from "@/lib/strings"
 import { cn } from "@/lib/utils"
@@ -71,6 +72,7 @@ export function AppShell() {
           </div>
         </div>
       </SidebarInset>
+      <UpdatedDialog />
     </SidebarProvider>
   )
 }

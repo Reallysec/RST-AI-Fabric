@@ -30,7 +30,8 @@ func testOfflinePackage(t *testing.T, version, arch string) []byte {
 	zw := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(zw)
 	top := "rst-ai-fabric-" + version + "-linux-" + arch + "/"
-	for name, body := range map[string]string{".env.example": "RST_FABRIC_VERSION=" + version + "\n", "images.tar.gz": "images"} {
+	for name, body := range map[string]string{".env.example": "RST_FABRIC_VERSION=" + version + "\n", "images.tar.gz": "images",
+		"release-notes/" + version + ".zh.md": "RST AI Fabric " + version + "\n\n升级前请注意\n- 先看这里\n\n改进\n- 更快", "release-notes/1.0.0.zh.md": "旧版本"} {
 		_ = tw.WriteHeader(&tar.Header{Name: top + name, Mode: 0o644, Size: int64(len(body)), Typeflag: tar.TypeReg})
 		_, _ = tw.Write([]byte(body))
 	}
@@ -147,6 +148,10 @@ func TestUpgradeOfflineFlow(t *testing.T) {
 	if resp.Upload == nil || resp.Upload.Version != "1.3.0" || resp.Upload.UploadedBy != "admin" || resp.Updater == nil || !resp.Updater.Available {
 		t.Fatalf("upload response: %s", w.Body)
 	}
+	// Only what is new for this gateway, and shown before the upgrade starts.
+	if v := resp.Upload.Versions; len(v) != 1 || v[0].Attention != "- 先看这里" || v[0].Notes != "改进\n- 更快" || resp.Upload.Notes != nil {
+		t.Fatalf("package notes: %s", w.Body)
+	}
 	if got, _ := os.ReadFile(d.Path(upgrade.PackageFile)); !bytes.Equal(got, pkg) {
 		t.Fatal("package not stored")
 	}
@@ -246,6 +251,7 @@ func TestUpgradeOnlineRefreshesStaleCheck(t *testing.T) {
 	latest.Store("1.2.5")
 	bucket := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := json.Marshal(release.Manifest{Schema: 1, Product: release.Product, Version: latest.Load().(string),
+			NotesZh: "合并的说明", ReleaseNotes: []release.VersionNotes{{Version: "1.2.6", NotesZh: "六"}, {Version: "1.2.5", NotesZh: "五"}, {Version: "1.2.0", NotesZh: "零"}},
 			Packages: []release.Artifact{{Kind: "server", OS: "linux", Arch: "amd64", URL: "pkg.tar.gz", Size: 1, SHA256: strings.Repeat("a", 64)}}})
 		if strings.HasSuffix(r.URL.Path, ".sig") {
 			_, _ = w.Write(sign(release.PurposeManifest, raw))
@@ -271,6 +277,12 @@ func TestUpgradeOnlineRefreshesStaleCheck(t *testing.T) {
 	s.startUpgrade(w, startReq(`{"source":"online","version":"1.2.6"}`, true))
 	if w.Code != http.StatusAccepted {
 		t.Fatalf("refreshed version: %d %s", w.Code, w.Body)
+	}
+	w = httptest.NewRecorder()
+	s.getUpdate(w, httptest.NewRequest(http.MethodGet, "/", nil))
+	var up updateResponse
+	if _ = json.Unmarshal(w.Body.Bytes(), &up); listed(up.Versions) != "1.2.6 1.2.5" || up.Versions[0].Notes != "六" {
+		t.Fatalf("notes of the skipped versions: %s", w.Body)
 	}
 	if req, err := d.TakeRequest(); err != nil || req.Version != "1.2.6" {
 		t.Fatalf("request = %+v, %v", req, err)

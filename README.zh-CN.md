@@ -11,10 +11,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Reallysec/RST-AI-Fabric/releases"><img src="https://img.shields.io/github/v/release/Reallysec/RST-AI-Fabric?label=release&color=18181b" alt="最新版本"></a>
   <img src="https://img.shields.io/badge/API-OpenAI_%7C_Anthropic-18181b" alt="兼容 OpenAI 与 Anthropic">
   <img src="https://img.shields.io/badge/deploy-Docker-2496ED?logo=docker&logoColor=white" alt="Docker 部署">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-52525b" alt="AGPL-3.0"></a>
   <img src="https://img.shields.io/badge/arch-amd64_%7C_arm64-52525b" alt="amd64 与 arm64">
+  <a href="https://reallysec.com/docs/rst-ai-fabric"><img src="https://img.shields.io/badge/docs-reallysec.com-343741" alt="文档"></a>
 </p>
 
 <p align="center">
@@ -91,6 +93,25 @@ HTTPS、备份、升级、单点登录和全部配置项：见 [部署运维手�
     <td colspan="2"><img src=".github/assets/node.zh.png" alt="GPU 节点详情"></td>
   </tr>
 </table>
+
+## 企业版
+
+适合需要按团队结算用量、接入公司目录登录，或要求高可用的组织：
+
+| | 社区版 | 企业版 |
+|---|:---:|:---:|
+| 上面没有标 † 的全部功能 | ✅ | ✅ |
+| **预付项目**：余额、充值和对账单 | — | ✅ |
+| **LDAP / AD** 和**飞书**登录 | — | ✅ |
+| **提示词注入检测**、外部审核服务 | — | ✅ |
+| **审计员角色**，审计日志转发到 Syslog / SIEM | — | ✅ |
+| **主备高可用**，自动切换 | — | ✅ |
+| 换成**自己的**产品名称、Logo 和配色 | — | ✅ |
+| 授权 | AGPL-3.0 | 商业许可，无 AGPL 义务 |
+
+官方安装包里已经带有企业版模块，默认锁定。管理员在 **License** 页激活后即可解锁，不用重装，也不用迁移数据。[申请 14 天试用](https://reallysec.com/trial?product=rst-ai-fabric) · [版本对比](EDITIONS.zh-CN.md)
+
+**我们的承诺：** 已经开源的功能不会移到企业版，社区版也不会限制节点数、用户数或调用量。[全文](EDITIONS.zh-CN.md#我们的承诺)
 
 ## 架构与数据边界
 

@@ -437,6 +437,7 @@ var fragments = map[string]string{
 	" 的自动伸缩停止，或正在启停。请先启动它，恢复服务后再登记": ". Start it and wait until it serves, then register it",
 
 	// online update
+	"升级助手没有报告这次升级的结果":                                   "The upgrade helper did not report a result for this upgrade",
 	"在线更新检查已关闭（RST_FABRIC_UPDATE_URL 为空）":               "Online update checks are disabled (RST_FABRIC_UPDATE_URL is empty)",
 	"检查过于频繁，请稍后再试":                                      "Checked too recently. Try again shortly",
 	"升级只能在控制台登录后操作，不接受 API 令牌":                          "Upgrades must be started from a signed-in console session; API tokens are not accepted",

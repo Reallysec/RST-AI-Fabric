@@ -220,6 +220,8 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/system/update/check", s.admin(s.checkUpdate))
 	mux.HandleFunc("GET /api/system/upgrade", s.admin(s.getUpgrade))
 	mux.HandleFunc("POST /api/system/upgrade", s.admin(s.startUpgrade))
+	mux.HandleFunc("GET /api/system/upgrade/history", s.admin(s.getUpgradeHistory))
+	mux.HandleFunc("POST /api/system/upgrade/history/ack", s.admin(s.ackUpgrade))
 	mux.HandleFunc("POST /api/system/upgrade/package", s.admin(s.uploadUpgradePackage))
 	mux.HandleFunc("DELETE /api/system/upgrade/package", s.admin(s.deleteUpgradePackage))
 

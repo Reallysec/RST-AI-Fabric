@@ -103,6 +103,40 @@ test("the license page shows activation only when it is needed", async ({ page }
   }
 })
 
+test("the update history opens only the newest upgrade, and the notice ends when confirmed", async ({ page }) => {
+  const notes = (version: string) => ({ version, notes: `改进\n- ${version} <b>纯文本</b>` })
+  const item = (from: string, to: string, state: string) => ({
+    id: to, from, to, state, source: "online", requested_by: "admin", started_at: "2026-12-24T01:00:00Z",
+    finished_at: "2026-12-24T01:01:00Z", error: state === "succeeded" ? "" : "没有正常启动", running: state === "succeeded" ? to : from,
+    versions: [notes(to)],
+  })
+  let notice: object | null = { from: "1.4.0", to: "1.6.0", versions: [notes("1.6.0"), { ...notes("1.5.0"), attention: "- 先备份" }] }
+  await page.route("**/api/system/upgrade/history", (route) =>
+    route.fulfill({ json: { items: [item("1.4.0", "1.6.0", "rolled_back"), item("1.3.0", "1.4.0", "succeeded"), item("1.2.0", "1.3.0", "succeeded")], recent: [], notice } })
+  )
+  await page.route("**/api/system/upgrade/history/ack", (route) => {
+    notice = null
+    return route.fulfill({ status: 204 })
+  })
+  await page.goto("/settings")
+  const dialog = page.getByTestId("updated-dialog")
+  await expect(dialog).toContainText("已从 1.4.0 更新到 1.6.0")
+  await expect(dialog).toContainText("1.5.0")
+  await expect(dialog).toContainText("先备份")
+  await expect(dialog).toContainText("<b>纯文本</b>")
+  await dialog.getByRole("button", { name: "知道了" }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.reload()
+  await page.getByTestId("settings-tab-system").click()
+  const entries = page.getByTestId("upgrade-entry")
+  await expect(entries).toHaveCount(3)
+  await expect(entries.getByTestId("release-notes")).toHaveCount(1)
+  await expect(entries.first()).toContainText("已回滚")
+  await expect(entries.first()).toContainText("仍在运行 1.4.0")
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole("link", { name: "查看全部版本" })).toHaveAttribute("href", "https://github.com/Reallysec/RST-AI-Fabric/releases")
+})
+
 test("an unknown address shows the not-found page with a way home", async ({ page }) => {
   await page.goto("/no-such-page")
   await expect(page.getByTestId("page-not-found")).toBeVisible()

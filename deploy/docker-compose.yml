@@ -56,7 +56,8 @@ services:
       # otherwise the fingerprint changes when the container is recreated.
       - /etc/machine-id:/etc/machine-id:ro
       # Upgrade requests and progress (the helper owns it; the gateway writes only to spool/).
-      - ./updater:/var/lib/rst-ai-fabric/updater
+      - ./updater:/var/lib/rst-ai-fabric/updater:ro
+      - ./updater/spool:/var/lib/rst-ai-fabric/updater/spool
       # API key encryption key (kept out of the database and its backups).
       - secrets:/var/lib/rst-ai-fabric/secrets
 
