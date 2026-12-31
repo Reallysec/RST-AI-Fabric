@@ -109,7 +109,7 @@ For organisations that bill teams for usage, sign in through a company directory
 | **Your own** product name, logo and colours | — | ✅ |
 | License | AGPL-3.0 | Commercial, no AGPL obligations |
 
-The official package already contains the enterprise modules, locked. An administrator unlocks them on the **License** page: no reinstall, no data migration. [Start a 14-day trial](https://reallysec.com/en/trial?product=rst-ai-fabric) · [Compare the editions](EDITIONS.md)
+The official package already contains the enterprise modules, locked. An administrator unlocks them on the **License** page: no reinstall, no data migration. High availability is the exception: it needs a second host, an external PostgreSQL and a license that covers both gateways, and moving an existing instance to it takes downtime and a database move ([setup](docs/deploy-guide.md#13-主备高可用), Chinese). [Start a 14-day trial](https://reallysec.com/en/trial?product=rst-ai-fabric) · [Compare the editions](EDITIONS.md)
 
 **Our commitment:** a feature that is already open source does not move to Enterprise, and Community Edition gets no limit on nodes, users or calls. [Full text](EDITIONS.md#our-commitment)
 
@@ -121,7 +121,9 @@ The official package already contains the enterprise modules, locked. An adminis
 
 - Ingress: API callers and the console on port 8080. Put a reverse proxy in front for HTTPS.
 - Egress: your model servers; `updates.reallysec.com` once a day for new versions and the model catalog (set `RST_FABRIC_UPDATE_URL=` to turn it off); `license.reallysec.com` only with an online enterprise licence. Neither receives your data.
-- Request and response bodies are not stored unless a project turns on content recording. PII masking runs before a request reaches the model and before content is logged.
+- Request and response bodies are not stored unless a project turns on content recording. PII masking, when on, runs before a request reaches the model and before content is logged. Two exceptions:
+  - Batch jobs (off by default): uploaded files are stored in PostgreSQL as they are, without masking, and results are stored too. Both are kept for 30 days by default.
+  - Failed calls: the request log keeps the first 500 characters of the model server's error, which can quote part of the input.
 - Configuration, logs and usage stay in the bundled PostgreSQL. Request logs are kept 90 days by default.
 
 ## Supported environments

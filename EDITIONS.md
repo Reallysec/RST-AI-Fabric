@@ -7,7 +7,8 @@ self-hosted, with no limit on GPU nodes, users or calls. **Enterprise Edition** 
 core.
 
 The official image serves both editions, and the license decides which one you run. Upgrading means installing a
-license, not migrating data or swapping images.
+license, not migrating data or swapping images. High availability is the exception:
+it needs a second host, an external PostgreSQL and a license that covers both gateways.
 
 | | **Community** | **Enterprise** |
 |---|:---:|:---:|
@@ -84,7 +85,9 @@ With an online license, the gateway may be out of contact with the license servi
 
 **Can I move from Community to Enterprise without downtime?**
 On the official image, yes: install the license on the License page. An instance built from source first switches to the
-official image of the same version, with the same database.
+official image of the same version, with the same database. Moving a single gateway to active/standby high
+availability does take downtime, because the database moves to an external PostgreSQL: see section 13 of the
+[deployment guide](docs/deploy-guide.md#13-主备高可用) (Chinese).
 
 **Does it run without internet access?**
 Yes. Without a license the gateway's only request of its own is the daily check for new versions and the model catalog at
